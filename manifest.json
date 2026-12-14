@@ -1,7 +1,18 @@
 {
+  "manifest_version": 1,
+  "type": "theme",
+  "id": "webfuran",
   "name": "Webfuran",
   "version": "1.1.5",
   "description": "Webfuran client area theme, based on Tide",
-  "author": "Webfuran",
-  "author_url": "https://webfuran.com"
+  "author": {
+    "name": "Webfuran",
+    "url": "https://webfuran.com"
+  },
+  "license": "GPL-3.0-only",
+  "homepage_url": "https://webfuran.com",
+  "requires": {
+    "fossbilling": ">=0.8.9",
+    "php": ">=8.3"
+  }
 }
