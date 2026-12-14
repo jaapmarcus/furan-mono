@@ -1,0 +1,68 @@
+{% set cart_currency = guest.cart_get_currency %}
+{% if product.addons|length > 0 %}
+<div class="newtheme-content-card" style="margin-top: 20px; padding: 20px; border: none;">
+    <h3 style="font-size: 16px; font-weight: 600; margin-bottom: 16px; color: var(--nt-ink);">Customize this package with extra features</h3>
+    
+    <div style="display: grid; grid-template-columns: repeat(3, 1fr); gap: 16px;">
+        {% for addon in product.addons %}
+        <div class="addon-card" id="addon_card_{{ addon.id }}" style="background: var(--nt-surface); border: 1px solid var(--nt-ink-3); border-radius: 12px; padding: 16px; display: flex; flex-direction: column; transition: all 0.2s ease;">
+            <div style="display: flex; align-items: center; gap: 10px; margin-bottom: 8px;">
+                {% if addon.icon_url %}
+                <img src="{{ addon.icon_url }}" alt="" style="width: 36px; height: 36px; border-radius: 8px; object-fit: cover;" />
+                {% endif %}
+                <div style="font-weight: 600; font-size: 14px; color: var(--nt-ink);">{{ addon.title }}</div>
+            </div>
+            <div style="font-size: 12px; color: var(--nt-ink-3); margin-bottom: 12px; flex: 1; line-height: 1.4;">{{ addon.description }}</div>
+            <div style="display: flex; justify-content: space-between; align-items: center; margin-top: auto;">
+                <div style="font-size: 13px;">
+                    {% if addon.pricing.type is same as('once') %}
+                    <span style="font-weight: 600; color: var(--nt-success);">{{ ((addon.pricing.once.price + addon.pricing.once.setup) * cart_currency.conversion_rate)|format_currency(cart_currency.code) }}</span>
+                    {% elseif addon.pricing.type is same as('free') %}
+                    <span style="font-weight: 600; color: var(--nt-success);">Free</span>
+                    {% elseif addon.pricing.type is same as('recurrent') %}
+                    <select class="form-select form-select-sm" name="addons[{{ addon.id }}][period]" style="padding: 4px 8px; font-size: 12px; padding-right: 30px; background: url('data:image/svg+xml;utf8,<svg xmlns="http://www.w3.org/2000/svg" width="10" height="10" viewBox="0 0 24 24" fill="none" stroke="%236b7280" stroke-width="2"><path d="M6 9l6 6 6-6"/></svg>') no-repeat right 8px center;">
+                        {% for code, prices in addon.pricing.recurrent %}
+                            {% if prices.enabled %}
+                            <option value="{{ code }}">{{ (prices.price * cart_currency.conversion_rate)|format_currency(cart_currency.code) }} / {% if code == '1M' %}Month{% elseif code == '1Y' %}Year{% elseif code == '1W' %}Week{% elseif code == '3M' %}3 Months{% elseif code == '6M' %}6 Months{% elseif code == '2Y' %}2 Years{% elseif code == '3Y' %}3 Years{% else %}{{ code }}{% endif %}</option>
+                            {% endif %}
+                        {% endfor %}
+                    </select>
+                    {% endif %}
+                </div>
+                <label class="addon-switch" style="cursor: pointer; position: relative; width: 48px; height: 26px;">
+                    <input type="checkbox" class="addon-switch-input" id="addon_{{ addon.id }}_switch" name="addons[{{ addon.id }}][selected]" value="1" onchange="toggleAddonCard(this)" style="opacity: 0; width: 0; height: 0;">
+                    <span class="addon-switch-slider" style="position: absolute; inset: 0; background: #e5e7eb; border-radius: 26px; transition: 0.2s; display: block;"></span>
+                    <span class="addon-switch-knob" style="position: absolute; left: 3px; top: 3px; width: 20px; height: 20px; background: white; border-radius: 50%; transition: 0.2s; box-shadow: 0 1px 3px rgba(0,0,0,0.2); display: block;"></span>
+                </label>
+            </div>
+        </div>
+        {% endfor %}
+    </div>
+</div>
+<style>
+.addon-switch-input:checked + .addon-switch-slider {
+    background: #22c55e !important;
+}
+.addon-switch-input:checked ~ .addon-switch-knob {
+    transform: translateX(22px) !important;
+}
+.addon-card:hover {
+    border-color: var(--nt-primary) !important;
+    box-shadow: 0 2px 8px rgba(0,0,0,0.08);
+}
+.addon-card.active-addon {
+    border-color: var(--nt-success) !important;
+    background: rgba(47, 179, 68, 0.05);
+}
+</style>
+<script>
+function toggleAddonCard(checkbox) {
+    var card = checkbox.closest('.addon-card');
+    if (checkbox.checked) {
+        card.classList.add('active-addon');
+    } else {
+        card.classList.remove('active-addon');
+    }
+}
+</script>
+{% endif %}

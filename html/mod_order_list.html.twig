@@ -1,0 +1,81 @@
+{% extends request.ajax ? "layout_blank.html.twig" : "layout_default.html.twig" %}
+
+{% import "macro_functions.html.twig" as mf %}
+
+{% set category_filter = request.category %}
+
+{% block meta_title %}{{ 'My Products & Services'|trans }}{% endblock %}
+{% block page_header %}
+{% if category_filter == 'hosting-product' %}Hosting
+{% elseif category_filter == 'domain-product' %}Domain
+{% elseif category_filter == 'vps-product' %}VPS
+{% elseif category_filter == 'email-product' %}Email
+{% else %}All Contracts{% endif %}
+{% endblock %}
+
+{% block body_class %}order-list{% endblock %}
+{% block breadcrumb %}
+    <li class="breadcrumb-item active" aria-current="page">{{ 'Services'|trans }}</li>
+{% endblock %}
+
+{% block content %}
+<style>
+@media (max-width: 768px) {
+    .newtheme-content-card {
+        overflow-x: auto;
+        -webkit-overflow-scrolling: touch;
+    }
+    .newtheme-table {
+        min-width: 600px;
+    }
+}
+</style>
+    {% if client %}
+    <div class="newtheme-content-card">
+        {% set categories = guest.product_category_get_list({}).list %}
+        
+        {% set all_orders = client.order_get_list({"per_page": 100, "hide_addons": 1}) %}
+        
+        {% set filtered_orders = [] %}
+        {% for order in all_orders.list %}
+            {% set order_category = '' %}
+            {% if order.product_id %}
+                {% set product = guest.product_get({ "id": order.product_id }) %}
+                {% for cat in categories %}
+                    {% if cat.id == product.product_category_id %}
+                        {% set order_category = cat.slug|default(cat.title|lower|replace({' ': '-'})) %}
+                    {% endif %}
+                {% endfor %}
+            {% endif %}
+            
+            {% if not category_filter or order_category == category_filter %}
+                {% set filtered_orders = filtered_orders|merge([order]) %}
+            {% endif %}
+        {% endfor %}
+
+        {% if filtered_orders|length > 0 %}
+        <table class="newtheme-table">
+            <thead>
+                <tr><th>#</th><th>Service</th><th>Price</th><th>Renewal</th><th>Status</th><th style="text-align:right;">Actions</th></tr>
+            </thead>
+            <tbody>
+            {% for order in filtered_orders %}
+            <tr>
+                <td class="text-mono">#{{ order.id }}</td>
+                <td><div>{{ order.title }}</div><div class="text-muted text-sm">{{ order.created_at|format_date }}</div></td>
+                <td>{{ order.total |format_currency(order.currency) }}{% if order.period %} <span class="text-muted">{{ order.period | period_title }}</span>{% endif %}</td>
+                <td>{% if order.expires_at %}{{ order.expires_at|format_date }}{% else %}-{% endif %}</td>
+                <td><span class="newtheme-badge newtheme-badge-{% if order.status == 'active' %}green{% elseif order.status == 'pending_setup' %}amber{% elseif order.status == 'suspended' or order.status == 'failed_setup' %}red{% else %}blue{% endif %}">{{ mf.status_name(order.status) }}</span></td>
+                <td style="text-align:right;"><a href="{{ '/order/service/manage'|url }}/{{ order.id }}" class="newtheme-btn newtheme-btn-ghost newtheme-btn-sm">Manage</a></td>
+            </tr>
+            {% endfor %}
+            </tbody>
+        </table>
+        {% else %}
+        <div style="text-align:center; padding: 40px; color: var(--nt-ink-4);">
+            No services in this category
+        </div>
+        {% endif %}
+    </div>
+    {% endif %}
+{% endblock %}

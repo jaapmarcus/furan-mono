@@ -1,0 +1,197 @@
+{% extends request.ajax ? "layout_blank.html.twig" : "layout_default.html.twig" %}
+
+{% block meta_title %}{{ 'Profile details'|trans }}{% endblock %}
+{% block page_header %}{{ 'User profile settings'|trans }}{% endblock %}
+{% block breadcrumb %}
+    <li class="breadcrumb-item active" aria-current="page">{{ 'Profile'|trans }}</li>
+{% endblock %}
+
+{% block body_class %}client-profile{% endblock %}
+{% set required = guest.client_required %}
+{% block content %}
+    {% if (guest.client_is_email_validation_required) and (not profile.email_approved) %}
+        <div class="newtheme-content-card" style="margin-bottom: 20px; border-color: var(--nt-red);">
+            <p style="color: var(--nt-red);">You must verify your email address before you may access our services.</p>
+            <a href="{{ 'api/client/client/resend_email_verification'|url({ 'CSRFToken': CSRFToken }) }}"
+               class="newtheme-btn newtheme-btn-primary api-link"
+               data-api-msg="{{ 'Verification email has been resent'|trans }}">{{ 'Resend verification email'|trans }}</a>
+        </div>
+    {% endif %}
+
+    <div class="newtheme-content-card">
+        <div class="profile-tabs">
+            <button class="profile-tab active" data-tab="details">Details</button>
+            <button class="profile-tab" data-tab="pass">Change Password</button>
+            <button class="profile-tab" data-tab="apikey">API Key</button>
+            <button class="profile-tab" data-tab="currency">Currency</button>
+        </div>
+        
+        <div class="profile-tab-content" id="details-content">
+            <h3 style="margin:0 0 4px;font-weight:600;">Update details</h3>
+            <p style="margin:0 0 20px;color:var(--nt-ink-3);font-size:13px;">Keep your personal data up to date.</p>
+            <form method="post" action="client/profile/update" id="profile-update" class="api-form" data-api-msg="Profile updated">
+                <input type="hidden" name="CSRFToken" value="{{ CSRFToken }}">
+                <div class="form-row">
+                    <div class="form-group">
+                        <label for="first_name">First Name</label>
+                        <input type="text" name="first_name" id="first_name" value="{{ profile.first_name }}" required>
+                    </div>
+                    <div class="form-group">
+                        <label for="last_name">Last Name</label>
+                        <input type="text" id="last_name" name="last_name" value="{{ profile.last_name }}" {% if "last_name" in required %} required {% endif %}>
+                    </div>
+                </div>
+                <div class="form-row">
+                    <div class="form-group" style="flex:2;">
+                        <label for="email">Email Address</label>
+                        <input type="email" id="email" name="email" value="{{ profile.email }}" required>
+                    </div>
+                </div>
+                <div class="form-row">
+                    <div class="form-group">
+                        <label for="birthday">Birthdate</label>
+                        <input type="date" id="birthday" name="birthday" value="{{ profile.birthday }}" {% if "birthday" in required %} required {% endif %}>
+                    </div>
+                    <div class="form-group">
+                        <label for="gender">Gender</label>
+                        <select name="gender" id="gender" {% if "gender" in required %} required {% endif %}>
+                            <option value="male" {{ profile.gender == 'male' ? 'selected' : '' }}>Male</option>
+                            <option value="female" {{ profile.gender == 'female' ? 'selected' : '' }}>Female</option>
+                            <option value="nonbinary" {{ profile.gender == 'nonbinary' ? 'selected' : '' }}>Non-binary</option>
+                            <option value="other" {% if profile.gender not in ['male', 'female', 'nonbinary'] %} selected {% endif %}>Other</option>
+                        </select>
+                    </div>
+                </div>
+                <div class="form-row">
+                    <div class="form-group" style="flex:2;">
+                        <label for="company">Company Name</label>
+                        <input type="text" name="company" id="company" value="{{ profile.company }}" {% if "company" in required %} required {% endif %}>
+                    </div>
+                </div>
+                <div class="form-row">
+                    <div class="form-group">
+                        <label for="company_vat">Company VAT</label>
+                        <input type="text" name="company_vat" id="company_vat" value="{{ profile.company_vat }}">
+                    </div>
+                    <div class="form-group">
+                        <label for="company_number">Company Number</label>
+                        <input type="text" name="company_number" id="company_number" value="{{ profile.company_number }}">
+                    </div>
+                </div>
+                <div class="form-row">
+                    <div class="form-group">
+                        <label for="phone_cc">Phone Country Code</label>
+                        <input type="text" name="phone_cc" id="phone_cc" value="{{ profile.phone_cc }}" {% if "phone" in required %} required {% endif %}>
+                    </div>
+                    <div class="form-group">
+                        <label for="phone">Phone Number</label>
+                        <input type="text" name="phone" id="phone" value="{{ profile.phone }}" {% if "phone" in required %} required {% endif %}>
+                    </div>
+                </div>
+                <div class="form-row">
+                    <div class="form-group" style="flex:2;">
+                        <label for="address_1">Address</label>
+                        <input type="text" name="address_1" id="address_1" value="{{ profile.address_1 }}" {% if "address_1" in required %} required {% endif %}>
+                    </div>
+                    <div class="form-group">
+                        <label for="address_2">Address 2</label>
+                        <input type="text" name="address_2" id="address_2" value="{{ profile.address_2 }}" {% if "address_2" in required %} required {% endif %}>
+                    </div>
+                </div>
+                <div class="form-row">
+                    <div class="form-group">
+                        <label for="city">City</label>
+                        <input type="text" name="city" id="city" value="{{ profile.city }}" {% if "city" in required %} required {% endif %}>
+                    </div>
+                    <div class="form-group">
+                        <label for="country">Country</label>
+                        <select id="country" name="country" {% if "country" in required %} required {% endif %}>
+                            <option value="">-- Select country --</option>
+                            {% for val,label in guest.system_countries %}
+                                <option value="{{ val }}" {% if val == profile.country %}selected{% endif %}>{{ label }}</option>
+                            {% endfor %}
+                        </select>
+                    </div>
+                </div>
+                <div class="form-row">
+                    <div class="form-group">
+                        <label for="state">State</label>
+                        <input type="text" name="state" id="state" value="{{ profile.state }}" {% if "state" in required %} required {% endif %}>
+                    </div>
+                    <div class="form-group">
+                        <label for="postcode">Zip/Postal Code</label>
+                        <input type="text" id="postcode" name="postcode" value="{{ profile.postcode }}" {% if "postcode" in required %} required {% endif %}>
+                    </div>
+                </div>
+                <button class="newtheme-btn newtheme-btn-primary" type="submit">Update profile</button>
+            </form>
+        </div>
+        
+        <div class="profile-tab-content" id="pass-content" style="display:none;">
+            <h3 style="margin:0 0 4px;font-weight:600;">Change Password</h3>
+            <p style="margin:0 0 20px;color:var(--nt-ink-3);font-size:13px;">Enter your new password twice to avoid mistakes.</p>
+            <form method="post" action="{{ 'api/client/profile/change_password'|url }}" class="api-form">
+                <input type="hidden" name="CSRFToken" value="{{ CSRFToken }}">
+                <div class="form-group">
+                    <label for="current_password">Current Password</label>
+                    <input type="password" name="current_password" id="current_password" required>
+                </div>
+                <div class="form-group">
+                    <label for="new_password">New Password</label>
+                    <input type="password" name="new_password" id="new_password" required>
+                </div>
+                <div class="form-group">
+                    <label for="confirm_password">Confirm Password</label>
+                    <input type="password" name="confirm_password" id="confirm_password" required>
+                </div>
+                <button class="newtheme-btn newtheme-btn-primary" type="submit">Change Password</button>
+            </form>
+        </div>
+        
+        <div class="profile-tab-content" id="apikey-content" style="display:none;">
+            <h3 style="margin:0 0 4px;font-weight:600;">API Key</h3>
+            <p style="margin:0 0 20px;color:var(--nt-ink-3);font-size:13px;">API key allows integration with external applications.</p>
+            <form class="api-form" method="post" action="client/profile/api_key_reset" id="change-api-key" data-api-msg="API key was changed">
+                <input type="hidden" name="CSRFToken" value="{{ CSRFToken }}"/>
+                {% if client.profile_api_key_get %}
+                    <div style="padding:12px;background:var(--nt-amber);color:#000;border-radius:8px;margin-bottom:16px;">
+                        Warning! Resetting the key will break existing applications using it!
+                    </div>
+                {% endif %}
+                <div class="form-group">
+                    <label for="api-key">Your API key</label>
+                    <input readonly type="text" value="{{ client.profile_api_key_get }}" id="api-key">
+                </div>
+                <button class="newtheme-btn newtheme-btn-primary" type="submit">Generate a new key</button>
+            </form>
+        </div>
+        
+        <div class="profile-tab-content" id="currency-content" style="display:none;">
+            <h3 style="margin:0 0 4px;font-weight:600;">Currency</h3>
+            <p style="margin:0 0 20px;color:var(--nt-ink-3);font-size:13px;">Your profile currency is defined after your first order.</p>
+            {% if profile.currency %}
+                <p>Your profile currency is <strong>{{ profile.currency }}</strong></p>
+                <p>You will need to create a new client profile to use an alternative currency.</p>
+            {% else %}
+                <div style="padding:12px;background:var(--nt-surface-2);border-radius:8px;">
+                    You do not yet have a currency associated with your profile.
+                </div>
+            {% endif %}
+        </div>
+    </div>
+{% endblock %}
+
+{% block js %}
+<script>
+document.addEventListener('DOMContentLoaded', function() {
+    document.querySelectorAll('.profile-tab').forEach(function(tab) {
+        tab.addEventListener('click', function() {
+            document.querySelectorAll('.profile-tab').forEach(function(t) { t.classList.remove('active'); });
+            document.querySelectorAll('.profile-tab-content').forEach(function(c) { c.style.display = 'none'; });
+            this.classList.add('active');
+            document.getElementById(this.dataset.tab + '-content').style.display = 'block';
+        });
+    });
+});
+</script>
+{% endblock %}

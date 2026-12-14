@@ -1,0 +1,403 @@
+/* System Messages - Modern Design for Tide Theme */
+
+/* Base Styles */
+:root {
+    --system-alert-border-radius: 12px;
+    --system-alert-padding: 16px;
+    --system-alert-transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+    --system-shadow-sm: 0 1px 2px 0 rgba(0, 0, 0, 0.05);
+    --system-shadow-md: 0 4px 6px -1px rgba(0, 0, 0, 0.1);
+    --system-shadow-lg: 0 10px 15px -3px rgba(0, 0, 0, 0.1);
+}
+
+/* Alert Styles */
+.system-alert {
+    animation: slideInDown 0.3s ease-out;
+    backdrop-filter: blur(10px);
+    transition: var(--system-alert-transition);
+    border: 1px solid transparent;
+}
+
+.system-alert:hover {
+    transform: translateY(-2px);
+    box-shadow: var(--system-shadow-md);
+}
+
+.system-alert-success {
+    background: linear-gradient(135deg, rgba(25, 135, 84, 0.1) 0%, rgba(25, 135, 84, 0.05) 100%);
+    border-color: rgba(25, 135, 84, 0.2);
+}
+
+.system-alert-error {
+    background: linear-gradient(135deg, rgba(220, 53, 69, 0.1) 0%, rgba(220, 53, 69, 0.05) 100%);
+    border-color: rgba(220, 53, 69, 0.2);
+}
+
+.system-alert-warning {
+    background: linear-gradient(135deg, rgba(255, 193, 7, 0.1) 0%, rgba(255, 193, 7, 0.05) 100%);
+    border-color: rgba(255, 193, 7, 0.2);
+}
+
+.system-alert-info {
+    background: linear-gradient(135deg, rgba(13, 110, 253, 0.1) 0%, rgba(13, 110, 253, 0.05) 100%);
+    border-color: rgba(13, 110, 253, 0.2);
+}
+
+.system-alert-icon {
+    width: 24px;
+    height: 24px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+}
+
+.system-alert-title {
+    font-size: 0.95rem;
+    letter-spacing: -0.01em;
+}
+
+.system-alert-message {
+    font-size: 0.875rem;
+    line-height: 1.5;
+}
+
+.system-alert-close {
+    opacity: 0.5;
+    transition: opacity 0.2s;
+}
+
+.system-alert-close:hover {
+    opacity: 1;
+}
+
+/* Toast Styles */
+.system-toast {
+    animation: slideInRight 0.3s ease-out;
+    min-width: 300px;
+    max-width: 400px;
+}
+
+.system-toast-icon {
+    width: 20px;
+    height: 20px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+}
+
+.system-toast-title {
+    font-size: 0.875rem;
+    font-weight: 600;
+}
+
+.system-toast-message {
+    font-size: 0.8rem;
+    opacity: 0.9;
+}
+
+.system-toast-close {
+    opacity: 0.7;
+    transition: opacity 0.2s;
+}
+
+.system-toast-close:hover {
+    opacity: 1;
+}
+
+/* Inline Styles */
+.system-inline {
+    font-size: 0.875rem;
+    padding: 4px 8px;
+    border-radius: 6px;
+    background: rgba(0, 0, 0, 0.03);
+}
+
+.system-inline-icon {
+    width: 16px;
+    height: 16px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+}
+
+/* Status Badge Styles */
+.system-status {
+    font-size: 0.75rem;
+    font-weight: 500;
+    padding: 0.25rem 0.5rem;
+    border-radius: 6px;
+    letter-spacing: 0.025em;
+    text-transform: uppercase;
+}
+
+.system-status-success {
+    background: linear-gradient(135deg, #198754 0%, #146c43 100%);
+}
+
+.system-status-error {
+    background: linear-gradient(135deg, #dc3545 0%, #b02a37 100%);
+}
+
+.system-status-warning {
+    background: linear-gradient(135deg, #ffc107 0%, #e0a800 100%);
+    color: #000 !important;
+}
+
+.system-status-info {
+    background: linear-gradient(135deg, #0d6efd 0%, #0a58ca 100%);
+}
+
+.system-status-neutral {
+    background: linear-gradient(135deg, #6c757d 0%, #565e64 100%);
+}
+
+.badge-sm {
+    font-size: 0.6875rem;
+    padding: 0.1875rem 0.375rem;
+}
+
+.badge-lg {
+    font-size: 0.8125rem;
+    padding: 0.375rem 0.75rem;
+}
+
+/* Progress Bar Styles */
+.system-progress {
+    animation: fadeIn 0.3s ease-out;
+}
+
+.system-progress-message {
+    font-weight: 500;
+}
+
+.system-progress-value {
+    font-weight: 600;
+}
+
+.progress-sm {
+    height: 4px;
+}
+
+.progress-lg {
+    height: 12px;
+}
+
+.progress-bar {
+    transition: width 0.6s ease-out;
+    position: relative;
+    overflow: hidden;
+}
+
+.progress-bar::after {
+    content: '';
+    position: absolute;
+    top: 0;
+    left: 0;
+    bottom: 0;
+    right: 0;
+    background: linear-gradient(
+        90deg,
+        rgba(255, 255, 255, 0) 0%,
+        rgba(255, 255, 255, 0.2) 50%,
+        rgba(255, 255, 255, 0) 100%
+    );
+    animation: shimmer 2s infinite;
+}
+
+/* Loading Styles */
+.system-loading {
+    padding: 12px;
+}
+
+.system-loading-message {
+    font-size: 0.875rem;
+}
+
+.spinner-border-sm {
+    width: 1rem;
+    height: 1rem;
+    border-width: 0.15em;
+}
+
+.spinner-border-lg {
+    width: 2rem;
+    height: 2rem;
+    border-width: 0.25em;
+}
+
+/* Empty State Styles */
+.system-empty-state {
+    padding: 3rem 1rem;
+}
+
+.system-empty-icon {
+    width: 64px;
+    height: 64px;
+    margin: 0 auto;
+    opacity: 0.5;
+}
+
+.system-empty-icon svg {
+    width: 100%;
+    height: 100%;
+}
+
+.system-empty-title {
+    font-size: 1.125rem;
+    font-weight: 600;
+    color: var(--nt-ink-1);
+}
+
+.system-empty-message {
+    font-size: 0.875rem;
+    max-width: 400px;
+    margin: 0 auto;
+}
+
+/* Error Page Styles */
+.system-error-page {
+    min-height: 50vh;
+    padding: 2rem;
+}
+
+.system-error-code {
+    font-size: 6rem;
+    font-weight: 700;
+    background: linear-gradient(135deg, var(--nt-primary) 0%, var(--nt-primary-dark) 100%);
+    -webkit-background-clip: text;
+    -webkit-text-fill-color: transparent;
+    background-clip: text;
+    line-height: 1;
+}
+
+.system-error-title {
+    font-size: 1.5rem;
+    font-weight: 600;
+    color: var(--nt-ink-1);
+}
+
+.system-error-message {
+    font-size: 1rem;
+    max-width: 500px;
+    margin: 0 auto;
+}
+
+/* Animations */
+@keyframes slideInDown {
+    from {
+        opacity: 0;
+        transform: translateY(-20px);
+    }
+    to {
+        opacity: 1;
+        transform: translateY(0);
+    }
+}
+
+@keyframes slideInRight {
+    from {
+        opacity: 0;
+        transform: translateX(20px);
+    }
+    to {
+        opacity: 1;
+        transform: translateX(0);
+    }
+}
+
+@keyframes fadeIn {
+    from {
+        opacity: 0;
+    }
+    to {
+        opacity: 1;
+    }
+}
+
+@keyframes shimmer {
+    0% {
+        transform: translateX(-100%);
+    }
+    100% {
+        transform: translateX(100%);
+    }
+}
+
+/* Dark Mode Support */
+[data-bs-theme="dark"] .system-alert {
+    background: rgba(255, 255, 255, 0.05);
+    border-color: rgba(255, 255, 255, 0.1);
+}
+
+[data-bs-theme="dark"] .system-alert-success {
+    background: linear-gradient(135deg, rgba(25, 135, 84, 0.2) 0%, rgba(25, 135, 84, 0.1) 100%);
+    border-color: rgba(25, 135, 84, 0.3);
+}
+
+[data-bs-theme="dark"] .system-alert-error {
+    background: linear-gradient(135deg, rgba(220, 53, 69, 0.2) 0%, rgba(220, 53, 69, 0.1) 100%);
+    border-color: rgba(220, 53, 69, 0.3);
+}
+
+[data-bs-theme="dark"] .system-alert-warning {
+    background: linear-gradient(135deg, rgba(255, 193, 7, 0.2) 0%, rgba(255, 193, 7, 0.1) 100%);
+    border-color: rgba(255, 193, 7, 0.3);
+}
+
+[data-bs-theme="dark"] .system-alert-info {
+    background: linear-gradient(135deg, rgba(13, 110, 253, 0.2) 0%, rgba(13, 110, 253, 0.1) 100%);
+    border-color: rgba(13, 110, 253, 0.3);
+}
+
+[data-bs-theme="dark"] .system-inline {
+    background: rgba(255, 255, 255, 0.05);
+}
+
+/* Responsive Design */
+@media (max-width: 768px) {
+    .system-error-code {
+        font-size: 4rem;
+    }
+    
+    .system-error-title {
+        font-size: 1.25rem;
+    }
+    
+    .system-toast {
+        min-width: auto;
+        max-width: 100%;
+    }
+    
+    .system-empty-icon {
+        width: 48px;
+        height: 48px;
+    }
+}
+
+/* Accessibility */
+@media (prefers-reduced-motion: reduce) {
+    .system-alert,
+    .system-toast,
+    .system-progress {
+        animation: none;
+        transition: none;
+    }
+    
+    .progress-bar::after {
+        animation: none;
+    }
+}
+
+/* Print Styles */
+@media print {
+    .system-alert,
+    .system-toast,
+    .system-loading {
+        display: none !important;
+    }
+    
+    .system-status {
+        border: 1px solid #000;
+        color: #000 !important;
+    }
+}

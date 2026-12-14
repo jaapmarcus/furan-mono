@@ -1,0 +1,184 @@
+{% extends request.ajax ? "layout_blank.html.twig" : "layout_default.html.twig" %}
+
+{% import "macro_functions.html.twig" as mf %}
+{% set is_guest_ticket = ticket.author.role|default('') == 'guest' %}
+{% set can_reply = ticket.status != 'closed' or (not is_guest_ticket and ticket.helpdesk.can_reopen) %}
+
+{% block meta_title %}{{ ticket.subject }}{% endblock %}
+
+{% block head %}
+    <link rel='stylesheet' type='text/css' href="{{ 'css/markdown.css' | asset_url }}">
+    {{ mf.wysiwyg('.editor-textarea') }}
+{% endblock %}
+
+{% block body_class %}support-ticket{% endblock %}
+{% block breadcrumb %}
+    {% if is_guest_ticket %}
+    <li class="breadcrumb-item"><a href="{{ 'support/contact-us' |url }}">{{ 'Contact us'|trans }}</a></li>
+    {% else %}
+    <li class="breadcrumb-item"><a href="{{ 'support' |url }}">{{ 'Support tickets'|trans }}</a></li>
+    {% endif %}
+    <li class="breadcrumb-item active" aria-current="page">{{ ticket.subject }}</li>
+{% endblock %}
+
+{% block content %}
+<div class="newtheme-content-card" style="margin-bottom: 20px;">
+    <div class="newtheme-card-header" style="display: flex; justify-content: space-between; align-items: center;">
+        <div>
+            <h3 style="margin:0;font-weight:600;">Ticket #{{ ticket.id }}</h3>
+            <p style="margin:4px 0 0;color:var(--nt-ink-3);font-size:13px;">{{ ticket.subject }}</p>
+        </div>
+        <div style="display:flex;gap:8px;">
+            {% if can_reply %}
+                <button class="newtheme-btn newtheme-btn-ghost" id="reply-to-btn">{{ 'Reply'|trans }}</button>
+            {% endif %}
+            {% if ticket.status != 'closed' %}
+                <button class="newtheme-btn newtheme-btn-ghost" type="button" id="ticket-close" style="color:var(--nt-red);border-color:var(--nt-red);">{{ 'Close ticket'|trans }}</button>
+            {% endif %}
+        </div>
+    </div>
+</div>
+
+<div class="newtheme-content-card" style="margin-bottom: 20px;">
+    <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:16px;">
+        <div>
+            <div style="font-size:12px;color:var(--nt-ink-4);margin-bottom:4px;">Help desk</div>
+            <div style="font-weight:500;">{{ ticket.helpdesk.name }}</div>
+        </div>
+        <div>
+            <div style="font-size:12px;color:var(--nt-ink-4);margin-bottom:4px;">Status</div>
+            <div><span class="newtheme-badge newtheme-badge-{% if ticket.status=='open' %}green{% elseif ticket.status == 'on_hold' %}amber{% else %}blue{% endif %}">{{ mf.status_name(ticket.status) }}</span></div>
+        </div>
+        <div>
+            <div style="font-size:12px;color:var(--nt-ink-4);margin-bottom:4px;">Created</div>
+            <div style="font-weight:500;">{{ ticket.created_at|format_date }}</div>
+        </div>
+        {% if ticket.rel_type == 'order' and ticket.rel_id %}
+        <div>
+            <div style="font-size:12px;color:var(--nt-ink-4);margin-bottom:4px;">Related to</div>
+            <div><a href="{{ 'order/service/manage'|url }}/{{ ticket.rel_id }}" style="color:var(--nt-blue);">Service #{{ ticket.rel_id }}</a></div>
+        </div>
+        {% endif %}
+    </div>
+</div>
+
+<div class="chat-messages">
+    {% for i, message in ticket.messages %}
+    <div class="chat-message {% if message.admin_id %}chat-message-admin{% else %}chat-message-client{% endif %}">
+        <div class="chat-message-avatar">
+            {{ message.author.name|slice(0, 2)|upper }}
+        </div>
+        <div class="chat-message-content">
+            <div class="chat-message-header">
+                <span class="chat-message-author">{{ message.author.name }}</span>
+                {% if message.admin_id %}
+                    <span class="newtheme-badge newtheme-badge-blue" style="font-size:10px;padding:2px 6px;">Operator</span>
+                {% else %}
+                    <span class="newtheme-badge newtheme-badge-green" style="font-size:10px;padding:2px 6px;">You</span>
+                {% endif %}
+                <span class="chat-message-time">{{ message.created_at|format_date }}</span>
+            </div>
+            <div class="chat-message-body">
+                <article class="markdown-body bg-transparent text-reset" id="message-{{ message.id }}">
+                    {{ message.content|markdown_to_html }}
+                </article>
+            </div>
+        </div>
+    </div>
+    {% endfor %}
+</div>
+
+{% if not can_reply %}
+    <div class="newtheme-content-card" style="text-align:center;padding:24px;color:var(--nt-ink-3);">
+        Ticket was closed and cannot be reopened.
+    </div>
+{% else %}
+    {% if ticket.status == 'closed' %}
+    <div class="newtheme-content-card" style="text-align:center;padding:24px;color:var(--nt-ink-3);margin-bottom:16px;">
+        This ticket was closed, but you can still reopen it by replying.
+    </div>
+    {% endif %}
+    <div class="newtheme-content-card" id="reply-to">
+        <form id="ticket-reply-form">
+            <input type="hidden" name="CSRFToken" value="{{ CSRFToken }}"/>
+            {% if is_guest_ticket %}
+            <input type="hidden" name="hash" value="{{ ticket.hash }}">
+            {% else %}
+            <input type="hidden" name="id" value="{{ ticket.id }}">
+            {% endif %}
+            <textarea name="content" cols="5" rows="4" class="form-control" required="required" id="ticket-reply-text" placeholder="Type your message..." style="width:100%;padding:12px;border:1px solid var(--nt-border);border-radius:8px;min-height:100px;resize:vertical;"></textarea>
+            <div style="margin-top:12px;display:flex;justify-content:flex-end;">
+                <button class="newtheme-btn newtheme-btn-primary" type="submit" id="post-reply-btn">Post Reply</button>
+            </div>
+        </form>
+    </div>
+{% endif %}
+{% endblock %}
+
+{% block js %}
+    <script>
+        document.addEventListener("DOMContentLoaded", function () {
+            const ticketReplyForm = document.getElementById('ticket-reply-form');
+            const closeTicketBtn = document.getElementById('ticket-close');
+            const postReplyBtn = document.getElementById('post-reply-btn');
+            const ticketReplyTextArea = document.getElementById('ticket-reply-text');
+            const supportApi = FOSSBilling.api.{{ is_guest_ticket ? 'guest' : 'client' }};
+
+            if (ticketReplyForm) {
+                ticketReplyForm.addEventListener('submit', (e) => {
+                    e.preventDefault();
+                    supportApi.post('support/ticket_reply',
+                        FOSSBilling.tools.serializeFormDataToObject(new FormData(ticketReplyForm)),
+                        () => {
+                            flashMessage({
+                                message: 'Posted reply',
+                                reload: true
+                            });
+                        },
+                        (res) => FOSSBilling.message(`${res.message} (${res.code})`, 'error')
+                    )
+                });
+            }
+
+            if (closeTicketBtn && ticketReplyForm) {
+                closeTicketBtn.addEventListener('click', (e) => {
+                    e.preventDefault();
+                    toggleLoader();
+                    supportApi.post('support/ticket_close',
+                        FOSSBilling.tools.serializeFormDataToObject(new FormData(ticketReplyForm)),
+                        () => {
+                            flashMessage({
+                                message: 'Closed ticket #{{ ticket.id }}',
+                                reload: true
+                            });
+                        },
+                        (res) => FOSSBilling.message(`${res.message} (${res.code})`, 'error')
+                    )
+                });
+            }
+
+            if (postReplyBtn) {
+                postReplyBtn.addEventListener('click', () => {
+                    if (ticketReplyTextArea && ticketReplyTextArea.value.length > 0) {
+                        toggleLoader();
+                    }
+                });
+            }
+
+            const replyToBtn = document.getElementById('reply-to-btn');
+            if (replyToBtn && ticketReplyTextArea) {
+                replyToBtn.addEventListener('click', () => {
+                    ticketReplyTextArea.focus();
+                    ticketReplyTextArea.scrollIntoView({ behavior: 'smooth', block: 'center' });
+                });
+            }
+
+            const toggleLoader = () => {
+                let loader = document.querySelector('.wait');
+                if (loader) {
+                    loader.style.display = loader.style.display === 'none' ? 'block' : 'none';
+                }
+            }
+        });
+    </script>
+{% endblock %}

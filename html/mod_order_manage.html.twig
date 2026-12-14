@@ -1,0 +1,320 @@
+{% extends request.ajax ? "layout_blank.html.twig" : "layout_default.html.twig" %}
+
+{% import "macro_functions.html.twig" as mf %}
+
+{% block meta_title %}{{ order.title }}{% endblock %}
+
+{% set addons = client.order_addons({ "id": order.id }) %}
+
+{% block body_class %}order-manage{% endblock %}
+{% block breadcrumb %}
+<li class="breadcrumb-item"><a href="{{ 'order/service' |url}}">{{ 'Services'|trans }}</a></li>
+<li class="breadcrumb-item active" aria-current="page">{{ order.title }}</li>
+{% endblock %}
+
+{% set service_partial = "mod_service" ~ order.service_type ~ "_manage.html.twig" %}
+{% set upgradables = client.order_upgradables({ 'id': order.id }) %}
+
+{% block content %}
+<style>
+.order-grid-desktop {
+    display: grid;
+    grid-template-columns: 1fr 1fr 1fr;
+    gap: 16px;
+    margin-bottom: 16px;
+}
+.newtheme-content-card {
+    overflow-x: auto;
+    -webkit-overflow-scrolling: touch;
+}
+.newtheme-table {
+    min-width: 600px;
+}
+@media (max-width: 768px) {
+    .order-grid-desktop {
+        grid-template-columns: 1fr !important;
+    }
+}
+</style>
+
+{# Calculate timeline progress #}
+{% set created_ts = order.created_at|date('U') %}
+{% set expires_ts = order.expires_at ? order.expires_at|date('U') : created_ts + 31536000 %}
+{% set now_ts = "now"|date('U') %}
+{% set total_duration = expires_ts - created_ts %}
+{% set elapsed = now_ts - created_ts %}
+{% set progress_pct = total_duration > 0 ? (elapsed / total_duration * 100)|round : 0 %}
+{% if progress_pct > 100 %}{% set progress_pct = 100 %}{% endif %}
+
+{# Main Cards Row #}
+<div class="order-grid-desktop">
+{# Billing Card #}
+<div class="newtheme-content-card">
+    <div style="display:flex;justify-content:space-between;align-items:flex-start;margin-bottom:16px;">
+        <div>
+            <h3 style="margin:0;font-weight:600;font-size:16px;">{{ order.title }}</h3>
+            <p style="margin:2px 0 0;font-size:11px;color:var(--nt-ink-3);">Order #{{ order.id }}</p>
+        </div>
+        <span class="newtheme-badge newtheme-badge-{% if order.status == 'active' %}green{% elseif order.status == 'pending_setup' %}amber{% else %}red{% endif %}" style="font-size:10px;">{{ mf.status_name(order.status) }}</span>
+    </div>
+    
+    {% if order.expires_at and order.status == 'active' %}
+    <div style="margin-bottom:16px;">
+        <div style="display:flex;justify-content:space-between;font-size:11px;color:var(--nt-ink-3);margin-bottom:4px;">
+            <span>{{ order.created_at|date('M d, Y') }}</span>
+            <span style="font-weight:500;">{{ order.expires_at|daysleft }} days left</span>
+            <span>{{ order.expires_at|date('M d, Y') }}</span>
+        </div>
+        <div style="height:4px;background:var(--nt-surface-2);border-radius:2px;overflow:hidden;">
+            <div style="height:100%;width:{{ progress_pct }}%;background:var(--nt-ink);border-radius:2px;"></div>
+        </div>
+    </div>
+    {% endif %}
+    
+    <div style="margin-bottom:12px;">
+        <span style="font-size:11px;color:var(--nt-ink-4);">Payment</span>
+        <div style="font-size:18px;font-weight:600;">{{ order.total|format_currency(order.currency) }}{% if order.period %}<span style="font-size:12px;font-weight:400;color:var(--nt-ink-3);">/{{ order.period|period_title }}</span>{% endif %}</div>
+    </div>
+    
+    <div style="display:flex;gap:6px;flex-wrap:wrap;">
+        {% if order.period and order.status != 'failed_renew' %}
+            <button class="newtheme-btn newtheme-btn-primary" id="renew-btn" style="padding:8px 12px;font-size:12px;">Renew</button>
+        {% endif %}
+        {% if upgradables %}
+            <button class="newtheme-btn newtheme-btn-ghost" data-bs-toggle="modal" data-bs-target="#upgrade-modal" style="padding:8px 12px;font-size:12px;">Upgrade</button>
+        {% endif %}
+    </div>
+</div>
+<div class="newtheme-content-card" style="text-align:center;padding:20px;">
+    <div style="width:36px;height:36px;background:var(--nt-surface-2);border-radius:8px;display:flex;align-items:center;justify-content:center;margin:0 auto 10px;">
+        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/></svg>
+    </div>
+    <h4 style="margin:0 0 4px;font-weight:600;font-size:14px;">Need Help?</h4>
+    <p style="margin:0 0 10px;font-size:11px;color:var(--nt-ink-3);">Free support available</p>
+    <button class="newtheme-btn newtheme-btn-ghost" data-bs-toggle="modal" data-bs-target="#ticket-modal" style="width:100%;padding:8px;font-size:12px;">Contact</button>
+</div>
+
+{# Hire Expert Card - Dark #}
+<div class="newtheme-content-card" style="background:#111;border-color:#333;padding:20px;text-align:center;">
+    <div style="width:36px;height:36px;background:#222;border-radius:8px;display:flex;align-items:center;justify-content:center;margin:0 auto 10px;color:#fff;">
+        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/></svg>
+    </div>
+    <h4 style="margin:0 0 4px;font-weight:600;color:#fff;font-size:14px;">Hire an Expert</h4>
+    <p style="margin:0 0 10px;font-size:11px;color:#888;">Professional help</p>
+    <button class="newtheme-btn" style="background:#fff;color:#000;width:100%;padding:8px;font-size:12px;" data-bs-toggle="modal" data-bs-target="#expert-modal">Get Started</button>
+</div>
+</div>
+
+{# Service Management #}
+{% if order.status == 'active' and guest.system_template_exists({ 'file': service_partial }) %}
+    {% set service = client.order_service({ 'id': order.id }) %}
+    {% if service %}
+        {{ include(service_partial, { 'order': order, 'service': service }) }}
+    {% endif %}
+{% endif %}
+
+{# Order addons #}
+{% if order.group_master == 1 and addons|length > 0 %}
+<div class="newtheme-content-card" style="margin-top:16px;">
+    <div style="padding:16px 20px;border-bottom:1px solid var(--nt-border);">
+        <h4 style="margin:0;font-weight:600;">Addons</h4>
+        <span style="font-size:11px;color:var(--nt-ink-3);">Addons you have ordered with this service</span>
+    </div>
+    <div style="padding:20px;">
+        <table class="newtheme-table">
+            <thead>
+                <tr>
+                    <th>Product/Service</th>
+                    <th>Price</th>
+                    <th>Billing Cycle</th>
+                    <th>Next due date</th>
+                    <th>Status</th>
+                    <th style="text-align:right;">Actions</th>
+                </tr>
+            </thead>
+            <tbody>
+                {% for i, addon in addons %}
+                <tr>
+                    <td>{{ addon.title }}</td>
+                    <td>{{ addon.total|format_currency(addon.currency) }}</td>
+                    <td>{{ addon.period|period_title }}</td>
+                    <td>{% if addon.expires_at %}{{ addon.expires_at|format_date }}{% else %}-{% endif %}</td>
+                    <td>
+                        <span class="newtheme-badge newtheme-badge-{% if addon.status == 'active' %}green{% elseif addon.status == 'pending_setup' %}amber{% else %}red{% endif %}">{{ mf.status_name(addon.status) }}</span>
+                    </td>
+                    <td style="text-align:right;">
+                        <a class="newtheme-btn newtheme-btn-ghost newtheme-btn-sm" href="{{ '/order/service/manage'|url }}/{{ addon.id }}">Manage</a>
+                    </td>
+                </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+</div>
+{% endif %}
+
+{# Cancellation Card #}
+<div class="newtheme-content-card" style="border-color:var(--nt-red);background:rgba(239,68,68,0.03);margin-top:16px;">
+    <div style="display:flex;justify-content:space-between;align-items:center;">
+        <div>
+            <h4 style="margin:0;font-weight:600;font-size:14px;">Cancel Service</h4>
+            <p style="margin:0;font-size:12px;color:var(--nt-ink-3);">Request to cancel</p>
+        </div>
+        <button class="newtheme-btn" style="background:var(--nt-red);color:#fff;border-color:var(--nt-red);padding:8px 16px;font-size:12px;" data-bs-toggle="modal" data-bs-target="#cancel-modal">Cancel</button>
+    </div>
+</div>
+
+{# Modals #}
+<div class="modal fade" id="cancel-modal" tabindex="-1">
+    <div class="modal-dialog">
+        <div class="modal-content" style="border-radius:12px;">
+            <div style="padding:16px 20px;border-bottom:1px solid var(--nt-border);">
+                <h5 style="margin:0;font-weight:600;">Request Cancellation</h5>
+            </div>
+            <form id="cancel-form" style="padding:20px;">
+                <input type="hidden" name="CSRFToken" value="{{ CSRFToken }}"/>
+                <input type="hidden" name="rel_type" value="order">
+                <input type="hidden" name="rel_id" value="{{ order.id }}">
+                <input type="hidden" name="rel_task" value="cancel">
+                <input type="hidden" name="support_helpdesk_id" value="1">
+                <div style="margin-bottom:12px;">
+                    <input type="text" name="subject" placeholder="Subject" required style="width:100%;padding:10px;border:1px solid var(--nt-border);border-radius:8px;">
+                </div>
+                <div style="margin-bottom:16px;">
+                    <textarea name="content" rows="3" placeholder="Reason" required style="width:100%;padding:10px;border:1px solid var(--nt-border);border-radius:8px;"></textarea>
+                </div>
+                <button type="submit" class="newtheme-btn" style="background:var(--nt-red);color:#fff;width:100%;">Submit</button>
+            </form>
+        </div>
+    </div>
+</div>
+
+<div class="modal fade" id="ticket-modal" tabindex="-1">
+    <div class="modal-dialog">
+        <div class="modal-content" style="border-radius:12px;">
+            <div style="padding:16px 20px;border-bottom:1px solid var(--nt-border);">
+                <h5 style="margin:0;font-weight:600;">Contact Support</h5>
+            </div>
+            <form id="ticket-form" style="padding:20px;">
+                <input type="hidden" name="CSRFToken" value="{{ CSRFToken }}"/>
+                <input type="hidden" name="rel_type" value="order">
+                <input type="hidden" name="rel_id" value="{{ order.id }}">
+                <input type="hidden" name="support_helpdesk_id" value="1">
+                <div style="margin-bottom:12px;">
+                    <input type="text" name="subject" placeholder="Subject" required style="width:100%;padding:10px;border:1px solid var(--nt-border);border-radius:8px;">
+                </div>
+                <div style="margin-bottom:16px;">
+                    <textarea name="content" rows="3" placeholder="Message" required style="width:100%;padding:10px;border:1px solid var(--nt-border);border-radius:8px;"></textarea>
+                </div>
+                <button type="submit" class="newtheme-btn newtheme-btn-primary" style="width:100%;">Submit</button>
+            </form>
+        </div>
+    </div>
+</div>
+
+<div class="modal fade" id="upgrade-modal" tabindex="-1">
+    <div class="modal-dialog">
+        <div class="modal-content" style="border-radius:12px;">
+            <div style="padding:16px 20px;border-bottom:1px solid var(--nt-border);">
+                <h5 style="margin:0;font-weight:600;">Request Upgrade</h5>
+            </div>
+            <form id="upgrade-form" style="padding:20px;">
+                <input type="hidden" name="CSRFToken" value="{{ CSRFToken }}"/>
+                <input type="hidden" name="rel_type" value="order">
+                <input type="hidden" name="rel_id" value="{{ order.id }}">
+                <input type="hidden" name="rel_task" value="upgrade">
+                <input type="hidden" name="support_helpdesk_id" value="1">
+                <div style="margin-bottom:12px;">
+                    {{ mf.selectbox('rel_new_value', upgradables, '', 1) }}
+                </div>
+                <div style="margin-bottom:16px;">
+                    <textarea name="content" rows="2" placeholder="Notes" style="width:100%;padding:10px;border:1px solid var(--nt-border);border-radius:8px;"></textarea>
+                </div>
+                <button type="submit" class="newtheme-btn newtheme-btn-primary" style="width:100%;">Submit</button>
+            </form>
+        </div>
+    </div>
+</div>
+
+<div class="modal fade" id="expert-modal" tabindex="-1">
+    <div class="modal-dialog">
+        <div class="modal-content" style="background:#111;border-radius:12px;">
+            <div style="padding:16px 20px;border-bottom:1px solid #333;">
+                <h5 style="margin:0;font-weight:600;color:#fff;">Hire an Expert</h5>
+                <p style="margin:4px 0 0;font-size:11px;color:#888;">We'll reach out within 1 minute</p>
+            </div>
+            <form id="expert-form" style="padding:20px;">
+                <input type="hidden" name="CSRFToken" value="{{ CSRFToken }}"/>
+                <input type="hidden" name="rel_type" value="order">
+                <input type="hidden" name="rel_id" value="{{ order.id }}">
+                <input type="hidden" name="support_helpdesk_id" value="1">
+                <div style="margin-bottom:12px;">
+                    <input type="text" name="subject" placeholder="Budget & Timeline (e.g. $500 in 1 week)" required style="width:100%;padding:10px;border:1px solid #333;border-radius:8px;background:#1a1a1a;color:#fff;">
+                </div>
+                <div style="margin-bottom:16px;">
+                    <textarea name="content" rows="3" placeholder="I need help with..." required style="width:100%;padding:10px;border:1px solid #333;border-radius:8px;background:#1a1a1a;color:#fff;"></textarea>
+                </div>
+                <button type="submit" class="newtheme-btn" style="background:#fff;color:#000;width:100%;">Send Request</button>
+            </form>
+        </div>
+    </div>
+</div>
+{% endblock %}
+
+{% block js %}
+<script>
+document.addEventListener("DOMContentLoaded", function() {
+    var cancelForm = document.getElementById('cancel-form');
+    var ticketForm = document.getElementById('ticket-form');
+    var upgradeForm = document.getElementById('upgrade-form');
+    var expertForm = document.getElementById('expert-form');
+    var renewBtn = document.getElementById('renew-btn');
+
+    function submitSupportTicket(form, onSuccess) {
+        if (!form) return;
+        form.addEventListener('submit', function(e) {
+            e.preventDefault();
+            FOSSBilling.api.client.post('support/ticket_create',
+                FOSSBilling.tools.serializeFormDataToObject(new FormData(form)),
+                function(res) { onSuccess(res); },
+                function(res) { FOSSBilling.message(res.message + ' (' + res.code + ')', 'error'); }
+            );
+        });
+    }
+
+    submitSupportTicket(cancelForm, function() {
+        FOSSBilling.message('Cancellation request submitted');
+        bootstrap.Modal.getInstance(document.getElementById('cancel-modal')).hide();
+    });
+
+    submitSupportTicket(ticketForm, function() {
+        FOSSBilling.message('Ticket submitted');
+        bootstrap.Modal.getInstance(document.getElementById('ticket-modal')).hide();
+        window.location.href = '{{ 'support'|url }}';
+    });
+
+    submitSupportTicket(upgradeForm, function() {
+        FOSSBilling.message('Upgrade request submitted');
+        bootstrap.Modal.getInstance(document.getElementById('upgrade-modal')).hide();
+    });
+
+    submitSupportTicket(expertForm, function() {
+        FOSSBilling.message("Request sent! We'll contact you soon.");
+        bootstrap.Modal.getInstance(document.getElementById('expert-modal')).hide();
+        window.location.href = '{{ 'support'|url }}';
+    });
+
+    if (renewBtn) {
+        renewBtn.addEventListener('click', function(e) {
+            e.preventDefault();
+            if (confirm('This will generate new invoice. Continue?')) {
+                FOSSBilling.api.client.post('invoice/renewal_invoice', { order_id: {{ order.id }} },
+                    function(result) { window.location = '{{ "invoice"|url }}' + '/' + result; },
+                    function(res) { FOSSBilling.message(res.message + ' (' + res.code + ')', 'error'); }
+                );
+            }
+        });
+    }
+});
+</script>
+{% endblock %}

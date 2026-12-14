@@ -1,0 +1,63 @@
+{% extends request.ajax ? "layout_blank.html.twig" : "layout_default.html.twig" %}
+
+{% import "macro_functions.html.twig" as mf %}
+
+{% block meta_title %}{{ 'Wallet'|trans }}{% endblock %}
+{% block breadcrumb %}<li class="breadcrumb-item active" aria-current="page">{{ 'Wallet'|trans }}</li>{% endblock %}
+
+{% set profile = client.profile_get %}
+
+{% block body_class %}client-balance{% endblock %}
+{% block content %}
+<div class="newtheme-content-card" style="margin-bottom: 20px;">
+    <div style="display:flex;justify-content:space-between;align-items:flex-start;flex-wrap:wrap;gap:16px;">
+        <div>
+            <h3 style="margin:0;font-weight:600;">Wallet</h3>
+            <p style="margin:4px 0 0;color:var(--nt-ink-3);font-size:13px;">Here you can manage and track your account balance.</p>
+        </div>
+        <form method="post" class="api-form" action="{{ 'api/client/invoice/funds_invoice'|url }}" data-api-jsonp="onAfterInvoiceCreated" style="display:flex;gap:8px;">
+            <input type="hidden" name="CSRFToken" value="{{ CSRFToken }}"/>
+            <input type="text" name="amount" placeholder="Amount" required style="padding:8px 12px;border:1px solid var(--nt-border);border-radius:8px;width:120px;">
+            <button class="newtheme-btn newtheme-btn-primary" type="submit">Add fund</button>
+        </form>
+    </div>
+</div>
+
+<div class="newtheme-content-card">
+    <div class="balance-summary">
+        <div class="balance-label">Total Balance</div>
+        <div class="balance-amount">{{ profile.balance |format_currency(profile.currency ?? default_currency) }}</div>
+    </div>
+    
+    {% set transactions = client.client_balance_get_list({ "per_page": 10, "page": request.page }) %}
+    {% if transactions.list %}
+    <table class="newtheme-table">
+        <thead>
+            <tr><th>Description</th><th>Date</th><th>Amount</th></tr>
+        </thead>
+        <tbody>
+        {% for i, tx in transactions.list %}
+            <tr>
+                <td>{{ tx.description }}</td>
+                <td>{{ tx.created_at|format_date }}</td>
+                <td style="color: {% if tx.amount|slice(0,1) == '-' %}var(--nt-red){% else %}var(--nt-green){% endif %};">{{ tx.amount|format_currency(tx.currency ?? default_currency) }}</td>
+            </tr>
+        {% endfor %}
+        </tbody>
+    </table>
+    {{ include('partial_pagination.html.twig', { 'list': transactions }) }}
+    {% else %}
+    <div style="text-align:center;padding:40px;color:var(--nt-ink-4);">
+        No transactions yet
+    </div>
+    {% endif %}
+</div>
+{% endblock %}
+
+{% block js %}
+<script>
+    function onAfterInvoiceCreated(hash) {
+        window.location = '{{ "invoice"|url }}/' + hash;
+    }
+</script>
+{% endblock %}

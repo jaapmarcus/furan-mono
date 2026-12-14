@@ -1,0 +1,189 @@
+{% extends request.ajax ? "layout_blank.html.twig" : "layout_default.html.twig" %}
+
+{% block meta_title %}{{ 'Dashboard'|trans }}{% endblock %}
+{% block page_header %}{{ 'Dashboard'|trans }}{% endblock %}
+
+{% block body_class %}dashboard{% endblock %}
+{% block breadcrumbs %}
+    {% if not settings.hide_dashboard_breadcrumb %}
+        <ul class="breadcrumb">
+            <li><a href="{{ '/'|url }}">{{ 'Home'|trans }}</a> <span class="dropdown-divider">/</span></li>
+            <li class="active">{{ 'Dashboard'|trans }}</li>
+        </ul>
+    {% endif %}
+{% endblock %}
+
+{% import "macro_functions.html.twig" as mf %}
+
+{% block content %}
+    {% if client %}
+        {# Logged in user dashboard #}
+        {# Newtheme Dashboard #}
+        {% set all_orders = client.order_get_list({ "per_page": 100, "hide_addons": 1 }).list %}
+        {% set expiring_count = 0 %}
+        {% set now = "now"|date("U") %}
+        {% for order in all_orders %}
+            {% if order.expires_at and order.created_at %}
+                {% set created = order.created_at|date("U") %}
+                {% set expires = order.expires_at|date("U") %}
+                {% set total_period = expires - created %}
+                {% set time_passed = now - created %}
+                {% if total_period > 0 and (time_passed / total_period) >= 0.8 %}
+                    {% set expiring_count = expiring_count + 1 %}
+                {% endif %}
+            {% endif %}
+        {% endfor %}
+
+        <div class="newtheme-status-grid">
+            <div class="newtheme-status-card">
+                <div class="newtheme-status-icon">
+                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 4l-8 4 8 4 8-4-8-4"/><path d="M4 12l8 4 8-4"/><path d="M4 16l8 4 8-4"/></svg>
+                </div>
+                <div>
+                    <div class="newtheme-status-num">{{ client.order_get_list({ "hide_addons": 1}).total }}</div>
+                    <div class="newtheme-status-text">Active Contracts</div>
+                </div>
+            </div>
+            <div class="newtheme-status-card">
+                <div class="newtheme-status-icon">
+                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="1" y="4" width="22" height="16" rx="2"/><path d="M1 10h22"/></svg>
+                </div>
+                <div>
+                    <div class="newtheme-status-num">{{ client.invoice_get_list({ "status": "unpaid" }).total }}</div>
+                    <div class="newtheme-status-text">Unpaid Invoices</div>
+                </div>
+            </div>
+            <div class="newtheme-status-card">
+                <div class="newtheme-status-icon">
+                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="3"/><path d="M12 1v4M12 19v4M4.22 4.22l2.83 2.83M16.95 16.95l2.83 2.83M1 12h4M19 12h4"/></svg>
+                </div>
+                <div>
+                    <div class="newtheme-status-num">{{ expiring_count }}</div>
+                    <div class="newtheme-status-text">Expiring</div>
+                </div>
+            </div>
+        </div>
+
+        <div class="newtheme-row-cards">
+            <div class="newtheme-content-card">
+                <div class="newtheme-card-header">
+                    <h3 class="newtheme-card-title">Active Contracts</h3>
+                    <a href="{{ 'order/service'|url }}" class="newtheme-btn newtheme-btn-ghost newtheme-btn-sm">View all</a>
+                </div>
+                <table class="newtheme-table">
+                    <thead>
+                        <tr><th>#</th><th>Service</th><th>Status</th><th>Renewal</th><th style="text-align:right;">Actions</th></tr>
+                    </thead>
+                    <tbody>
+                        {% for order in client.order_get_list({ "per_page": 5, "hide_addons": 1 }).list %}
+                        <tr>
+                            <td class="text-mono">#{{ order.id }}</td>
+                            <td><div>{{ order.title }}</div><div class="text-muted text-sm">{{ order.created_at|format_date }}</div></td>
+                            <td><span class="newtheme-badge newtheme-badge-{% if order.status == 'active' %}green{% elseif order.status == 'pending_setup' %}amber{% elseif order.status == 'suspended' %}red{% else %}blue{% endif %}">{{ mf.status_name(order.status) }}</span></td>
+                            <td>{% if order.expires_at %}{{ order.expires_at|format_date }}{% else %}-{% endif %}</td>
+                            <td style="text-align:right;"><a href="{{ 'order/service/manage'|url }}/{{ order.id }}" class="newtheme-btn newtheme-btn-ghost newtheme-btn-sm">Manage</a></td>
+                        </tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+            <div class="newtheme-content-card">
+                <div class="newtheme-card-header">
+                    <h3 class="newtheme-card-title">Recent Invoices</h3>
+                    <a href="{{ 'invoice'|url }}" class="newtheme-btn newtheme-btn-ghost newtheme-btn-sm">View all</a>
+                </div>
+                <table class="newtheme-table" style="table-layout: fixed;">
+                    <thead>
+                        <tr><th>Invoice</th><th>Amount</th><th>Status</th></tr>
+                    </thead>
+                    <tbody>
+                        {% for inv in client.invoice_get_list({ "per_page": 5 }).list %}
+                        <tr>
+                            <td class="text-mono">#{{ inv.id }}</td>
+                            <td>{{ inv.total |format_currency(inv.currency) }}</td>
+                            <td><span class="newtheme-badge newtheme-badge-{% if inv.status == 'paid' %}green{% else %}amber{% endif %}">{{ inv.status|upper }}</span></td>
+                        </tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+        </div>
+{% else %}
+        <div class="newtheme-status-grid">
+            <div class="newtheme-status-card">
+                <div class="newtheme-status-icon">
+                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 4l-8 4 8 4 8-4-8-4"/><path d="M4 12l8 4 8-4"/><path d="M4 16l8 4 8-4"/></svg>
+                </div>
+                <div>
+                    <div class="newtheme-status-num">0</div>
+                    <div class="newtheme-status-text">Active Contracts</div>
+                </div>
+            </div>
+            <div class="newtheme-status-card">
+                <div class="newtheme-status-icon">
+                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="1" y="4" width="22" height="16" rx="2"/><path d="M1 10h22"/></svg>
+                </div>
+                <div>
+                    <div class="newtheme-status-num">0</div>
+                    <div class="newtheme-status-text">Unpaid Invoices</div>
+                </div>
+            </div>
+            <div class="newtheme-status-card">
+                <div class="newtheme-status-icon">
+                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="3"/><path d="M12 1v4M12 19v4M4.22 4.22l2.83 2.83M16.95 16.95l2.83 2.83M1 12h4M19 12h4"/></svg>
+                </div>
+                <div>
+                    <div class="newtheme-status-num">0</div>
+                    <div class="newtheme-status-text">Expiring</div>
+                </div>
+            </div>
+        </div>
+
+        <div class="newtheme-row-cards">
+            <div class="newtheme-content-card">
+                <div class="newtheme-card-header">
+                    <h3 class="newtheme-card-title">Active Contracts</h3>
+                    <a href="{{ 'signup'|url }}" class="newtheme-btn newtheme-btn-primary newtheme-btn-sm">Sign Up</a>
+                </div>
+                <table class="newtheme-table">
+                    <thead>
+                        <tr><th>#</th><th>Service</th><th>Status</th><th>Renewal</th><th style="text-align:right;">Actions</th></tr>
+                    </thead>
+                    <tbody>
+                        <tr>
+                            <td colspan="5" class="text-center text-secondary py-4">No active contracts. <a href="{{ '/order'|url }}" class="newtheme-btn newtheme-btn-ghost newtheme-btn-sm">Order Now</a></td>
+                        </tr>
+                    </tbody>
+                </table>
+            </div>
+            <div class="newtheme-content-card">
+                <div class="newtheme-card-header">
+                    <h3 class="newtheme-card-title">Recent Invoices</h3>
+                    <a href="{{ 'signup'|url }}" class="newtheme-btn newtheme-btn-primary newtheme-btn-sm">Sign Up</a>
+                </div>
+                <table class="newtheme-table" style="table-layout: fixed;">
+                    <thead>
+                        <tr><th>Invoice</th><th>Amount</th><th>Status</th></tr>
+                    </thead>
+                    <tbody>
+                        <tr>
+                            <td colspan="3" class="text-center text-secondary py-4">No invoices. <a href="{{ '/order'|url }}" class="newtheme-btn newtheme-btn-ghost newtheme-btn-sm">Order Now</a></td>
+                        </tr>
+                    </tbody>
+                </table>
+            </div>
+        </div>
+
+        <div class="newtheme-row-cards">
+            <div class="newtheme-content-card">
+                <div class="newtheme-card-header">
+                    <h3 class="newtheme-card-title">Support Tickets</h3>
+                    <a href="{{ 'login'|url }}" class="newtheme-btn newtheme-btn-primary newtheme-btn-sm">Login</a>
+                </div>
+                <div class="text-center py-4 text-secondary">
+                    <p>Login or sign up to open support tickets.</p>
+                </div>
+            </div>
+        </div>
+    {% endif %}
+{% endblock %}

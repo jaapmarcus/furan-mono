@@ -1,0 +1,201 @@
+{% extends "layout_default.html.twig" %}
+
+{% import "macro_functions.html.twig" as mf %}
+{% set cart_currency = guest.cart_get_currency %}
+
+{% block meta_title %}{{ 'Order'|trans }}{% endblock %}
+
+{% block body_class %}order-index client-page{% endblock %}
+
+{% block content %}
+{% set cart = guest.cart_get %}
+{% set categories = guest.product_category_get_list.list %}
+<div class="order-page">
+    <div class="order-header" style="text-align:center;">
+        <h1>Marketplace</h1>
+        <p>Choose from our range of solutions</p>
+    </div>
+
+    <div class="order-search-bar">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="8"/><path d="M21 21l-4.35-4.35"/></svg>
+        <input type="search" id="orderSearch" placeholder="Search products..." autocomplete="off">
+    </div>
+
+    <div class="order-filters">
+        <button class="filter-btn active" data-filter="all">All</button>
+        {% for cat in categories %}
+        <button class="filter-btn" data-filter="{{ cat.slug }}">{{ cat.title }}</button>
+        {% endfor %}
+    </div>
+
+    <div class="order-sections" id="orderSections">
+        <div class="products-section" id="section-all">
+            <div class="section-head">
+                <h2>Latest Products</h2>
+                <span class="section-count"></span>
+            </div>
+            <div class="products-grid" id="grid-all" data-category="all" data-loaded="4">
+                {% set all_products = [] %}
+                {% for cat in categories %}
+                    {% set all_products = all_products|merge(cat.products) %}
+                {% endfor %}
+                {% set sorted = all_products|sort((a, b) => a.priority <=> b.priority) %}
+                {% set total = sorted|length %}
+                {% for product in sorted %}
+                <a href="{{ ('/order/' ~ product.slug) |url }}" class="product-card{% if loop.index0 >= 4 %} hidden-card{% endif %}" data-category="all" data-title="{{ product.title|lower }}">
+                    <div class="card-img"{% if product.image or product.icon_url %} style="background-image: url('{{ product.image ?: product.icon_url }}'); background-size: cover; background-repeat: no-repeat; background-position: center;"{% endif %}>
+                        {% if not product.image and not product.icon_url %}
+                        <div class="img-placeholder">
+                            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M12 4l-8 4 8 4 8-4-8-4"/><path d="M4 12l8 4 8-4"/><path d="M4 16l8 4 8-4"/></svg>
+                        </div>
+                        {% endif %}
+                    </div>
+                    <div class="card-content">
+                        <h3>{{ product.title }}</h3>
+                        {% if product.description %}
+                        <p>{{ product.description|truncate(60) }}</p>
+                        {% endif %}
+                    </div>
+                    <div class="card-footer">
+                        <div class="card-price">
+                            {% if product.price_starting_from %}{{ (product.price_starting_from * cart_currency.conversion_rate)|format_currency(cart_currency.code) }}{% else %}{{ (product.price * cart_currency.conversion_rate)|format_currency(cart_currency.code) }}{% endif %}
+                        </div>
+                    </div>
+                </a>
+                {% endfor %}
+                {% if total > 4 %}
+                <button class="load-more" id="load-more-all" data-showing="4" data-total="{{ total }}">Show More</button>
+                {% endif %}
+            </div>
+        </div>
+
+        {% for cat in categories %}
+        <div class="products-section" id="section-{{ cat.slug }}">
+            <div class="section-head">
+                <h2>{{ cat.title }}</h2>
+                <span class="section-count">{{ cat.products|length }} products</span>
+            </div>
+            <div class="products-grid" id="grid-{{ cat.slug }}" data-category="{{ cat.slug }}" data-loaded="8">
+                {% for product in cat.products|sort((a, b) => a.priority <=> b.priority)|slice(0, 8) %}
+                <a href="{{ ('/order/' ~ product.slug) |url }}" class="product-card{% if loop.index0 >= 8 %} hidden-card{% endif %}" data-category="{{ cat.slug }}" data-title="{{ product.title|lower }}">
+                    <div class="card-img"{% if product.image or product.icon_url %} style="background-image: url('{{ product.image ?: product.icon_url }}'); background-size: cover; background-repeat: no-repeat; background-position: center;"{% endif %}>
+                        {% if not product.image and not product.icon_url %}
+                        <div class="img-placeholder">
+                            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M12 4l-8 4 8 4 8-4-8-4"/><path d="M4 12l8 4 8-4"/><path d="M4 16l8 4 8-4"/></svg>
+                        </div>
+                        {% endif %}
+                    </div>
+                    <div class="card-content">
+                        <h3>{{ product.title }}</h3>
+                        {% if product.description %}
+                        <p>{{ product.description|truncate(60) }}</p>
+                        {% endif %}
+                    </div>
+                    <div class="card-footer">
+                        <div class="card-price">
+                            {% if product.price_starting_from %}{{ (product.price_starting_from * cart_currency.conversion_rate)|format_currency(cart_currency.code) }}{% else %}{{ (product.price * cart_currency.conversion_rate)|format_currency(cart_currency.code) }}{% endif %}
+                        </div>
+                    </div>
+                </a>
+                {% endfor %}
+                {% if cat.products|length > 8 %}
+                <button class="load-more" data-category="{{ cat.slug }}" data-showing="8" data-total="{{ cat.products|length }}">Show More</button>
+                {% endif %}
+            </div>
+        </div>
+        {% endfor %}
+    </div>
+
+    <a href="{{ 'orderbutton?checkout=1'|url }}" class="cart-float-new">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 19a2 2 0 1 0 4 0a2 2 0 1 0 -4 0"/><path d="M15 19a2 2 0 1 0 4 0a2 2 0 1 0 -4 0"/><path d="M17 17h-11v-14h-2"/><path d="M6 5l14 1l-1 7h-13"/></svg>
+        <span class="cart-count">{{ cart.items|length }}</span>
+    </a>
+</div>
+{% endblock %}
+
+{% block js %}
+<script>
+document.addEventListener('DOMContentLoaded', function() {
+    var searchInput = document.getElementById('orderSearch');
+    var filterBtns = document.querySelectorAll('.filter-btn');
+    var sections = document.querySelectorAll('.products-section');
+    var loadMoreBtns = document.querySelectorAll('.load-more');
+
+    // Update counts on load
+    function updateCounts() {
+        sections.forEach(function(s) {
+            var grid = s.querySelector('.products-grid');
+            var count = grid.querySelectorAll('.product-card').length;
+            var countEl = s.querySelector('.section-count');
+            if (countEl) countEl.textContent = count + ' products';
+        });
+    }
+    updateCounts();
+
+    // Search
+    searchInput.addEventListener('input', function() {
+        var query = this.value.toLowerCase().trim();
+        document.querySelectorAll('.product-card').forEach(function(card) {
+            var title = card.dataset.title || '';
+            card.style.display = title.indexOf(query) !== -1 ? '' : 'none';
+        });
+        updateCounts();
+    });
+
+    // Filter
+    filterBtns.forEach(function(btn) {
+        btn.addEventListener('click', function() {
+            filterBtns.forEach(function(b) { b.classList.remove('active'); });
+            this.classList.add('active');
+            
+            var filter = this.dataset.filter;
+            sections.forEach(function(s) {
+                if (filter === 'all') {
+                    s.style.display = 'block';
+                } else {
+                    s.style.display = s.id === 'section-' + filter ? 'block' : 'none';
+                }
+            });
+            updateCounts();
+        });
+    });
+
+    // Show More buttons
+    loadMoreBtns.forEach(function(btn) {
+        btn.addEventListener('click', function() {
+            var showing = parseInt(this.dataset.showing);
+            var total = parseInt(this.dataset.total);
+            var increment = 4;
+            
+            // Get the grid containing this button
+            var grid = this.parentElement;
+            var cards = Array.from(grid.querySelectorAll('.product-card'));
+            var count = 0;
+            
+            // Show cards starting from 'showing' position
+            cards.forEach(function(card, index) {
+                if (index >= showing && count < increment) {
+                    card.classList.remove('hidden-card');
+                    count++;
+                }
+            });
+            
+            var newShowing = showing + count;
+            this.dataset.showing = newShowing;
+            
+            // Update button text or hide
+            if (newShowing >= total) {
+                this.style.display = 'none';
+            } else {
+                this.textContent = 'Show More (' + (total - newShowing) + ' more)';
+            }
+            
+            // Update the section count
+            var section = grid.closest('.products-section');
+            var countEl = section.querySelector('.section-count');
+            if (countEl) countEl.textContent = newShowing + ' products';
+        });
+    });
+});
+</script>
+{% endblock %}

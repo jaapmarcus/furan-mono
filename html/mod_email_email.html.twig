@@ -1,0 +1,52 @@
+{% extends request.ajax ? "layout_blank.html.twig" : "layout_default.html.twig" %}
+
+{% block meta_title %}{{ 'Email'|trans }}{% endblock %}
+
+{% block breadcrumb %}
+<li class="breadcrumb-item" aria-current="page"><a href="{{ 'email'|url }}">{{ 'Emails'|trans }}</a></li>
+<li class="breadcrumb-item active" aria-current="page">{{ email.subject }}</li>
+{% endblock %}
+{% block body_class %}email-email{% endblock %}
+{% block content %}
+<div class="row">
+<div class="col-md-12 card">
+        <div class="card-body">
+            <div class="d-flex justify-content-between align-items-start mb-2">
+                <h4 class="mb-0">{{ email.subject }}</h4>
+                <a href="{{ 'email'|url }}" class="btn btn-outline-secondary btn-sm me-2">{{ 'Back'|trans }}</a>
+                <button class="btn btn-danger btn-sm" onclick="deleteEmail({{ email.id }})">{{ 'Delete'|trans }}</button>
+            </div>
+            <div class="card-header px-0">
+                <div class="d-flex justify-content-between align-items-center gap-3">
+                    <div class="d-flex flex-column gap-1">
+                        <span class="d-block"><span class="text-muted me-2">{{ 'From'|trans }}</span>{{ email.sender }}</span>
+                        <span class="d-block"><span class="text-muted me-2">{{ 'To'|trans }}</span>{{ email.recipients }}</span>
+                    </div>
+                    <small class="text-muted">{{ email.created_at|format_date }}</small>
+                </div>
+            </div>
+            <div class="card-body">
+                <iframe class="ratio ratio-1x1 email" id="email-content" src="about:blank" style="height: 30em"></iframe>
+                <script>
+                    (function () {
+                        frame = document.getElementById("email-content");
+                        frame.srcdoc = `{{ email.content_html|raw }}`;
+                    })();
+                </script>
+            </div>
+        </div>
+</div>
+</div>
+
+{% block js %}
+<script>
+function deleteEmail(id) {
+    if(confirm('Are you sure you want to delete this email?')) {
+        API.client.post('email/delete', {id: id, CSRFToken: "{{ CSRFToken }}"}, () => {
+            window.location.href = "{{ 'email'|url }}";
+        });
+    }
+}
+</script>
+{% endblock %}
+{% endblock %}

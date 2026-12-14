@@ -1,0 +1,145 @@
+{% if order.status == 'active' or order.status == 'failed_renew' %}
+<div style="display:grid;grid-template-columns:1fr 1fr 1fr;gap:16px;margin-top:16px;">
+{# Domain Details Card #}
+<div class="newtheme-content-card" style="grid-column:span 2;">
+    <div style="display:flex;justify-content:space-between;align-items:flex-start;margin-bottom:16px;">
+        <div>
+            <h3 style="margin:0;font-weight:600;font-size:16px;">{{ service.domain }}</h3>
+            <p style="margin:2px 0 0;font-size:11px;color:var(--nt-ink-3);">Domain management</p>
+        </div>
+        <div style="display:flex;gap:6px;">
+            <button class="newtheme-btn newtheme-btn-ghost" id="domain-lock" {% if service.locked == 1 %}style="display:none;padding:8px 10px;font-size:11px;"{% else %}style="padding:8px 10px;font-size:11px;"{% endif %}>Lock</button>
+            <button class="newtheme-btn newtheme-btn-ghost" id="domain-unlock" {% if service.locked == 0 %}style="display:none;padding:8px 10px;font-size:11px;"{% else %}style="padding:8px 10px;font-size:11px;"{% endif %}>Unlock</button>
+            <button class="newtheme-btn newtheme-btn-ghost" id="domain-enable-pp" {% if service.privacy == 1 %}style="display:none;padding:8px 10px;font-size:11px;"{% else %}style="padding:8px 10px;font-size:11px;"{% endif %}>Privacy On</button>
+            <button class="newtheme-btn newtheme-btn-ghost" id="domain-disable-pp" {% if service.privacy == 0 %}style="display:none;padding:8px 10px;font-size:11px;"{% else %}style="padding:8px 10px;font-size:11px;"{% endif %}>Privacy Off</button>
+        </div>
+    </div>
+    
+    <div style="display:grid;grid-template-columns:repeat(3,1fr);gap:12px;">
+        <div>
+            <div style="font-size:10px;color:var(--nt-ink-4);text-transform:uppercase;">Domain</div>
+            <div style="font-weight:500;font-size:13px;"><a href="http://{{ service.domain }}" target="_blank" style="color:var(--nt-blue);">{{ service.domain }}</a></div>
+        </div>
+        <div>
+            <div style="font-size:10px;color:var(--nt-ink-4);text-transform:uppercase;">Registered</div>
+            <div style="font-weight:500;font-size:13px;">{{ service.registered_at|format_date }}</div>
+        </div>
+        <div>
+            <div style="font-size:10px;color:var(--nt-ink-4);text-transform:uppercase;">Expires</div>
+            <div style="font-weight:500;font-size:13px;">{{ service.expires_at|format_date }}</div>
+        </div>
+    </div>
+</div>
+
+{# Nameservers Card #}
+<div class="newtheme-content-card">
+    <h4 style="margin:0 0 4px;font-weight:600;font-size:14px;">Nameservers</h4>
+    <p style="margin:0 0 10px;font-size:11px;color:var(--nt-ink-3);">Update DNS</p>
+    <form class="api-form" action="{{ 'api/client/servicedomain/update_nameservers'|url }}" data-api-msg="Updated" method="post">
+        <input type="hidden" name="CSRFToken" value="{{ CSRFToken }}"/>
+        <input type="hidden" name="order_id" value="{{ order.id }}">
+        <input type="text" name="ns1" value="{{ service.ns1 }}" placeholder="NS1" required style="width:100%;padding:8px;border:1px solid var(--nt-border);border-radius:6px;margin-bottom:6px;font-size:12px;">
+        <input type="text" name="ns2" value="{{ service.ns2 }}" placeholder="NS2" required style="width:100%;padding:8px;border:1px solid var(--nt-border);border-radius:6px;margin-bottom:6px;font-size:12px;">
+        <input type="text" name="ns3" value="{{ service.ns3 }}" placeholder="NS3" style="width:100%;padding:8px;border:1px solid var(--nt-border);border-radius:6px;margin-bottom:6px;font-size:12px;">
+        <input type="text" name="ns4" value="{{ service.ns4 }}" placeholder="NS4" style="width:100%;padding:8px;border:1px solid var(--nt-border);border-radius:6px;margin-bottom:10px;font-size:12px;">
+        <button type="submit" class="newtheme-btn newtheme-btn-primary" style="width:100%;padding:8px;font-size:12px;">Update</button>
+    </form>
+</div>
+</div>
+
+{# Transfer Code Card #}
+<div class="newtheme-content-card" style="margin-top:16px;">
+    <h4 style="margin:0 0 4px;font-weight:600;font-size:14px;">Transfer Code</h4>
+    <p style="margin:0 0 10px;font-size:11px;color:var(--nt-ink-3);">Get EPP code for transfer</p>
+    <div style="display:flex;gap:8px;align-items:center;">
+        <code id="epp-code" style="flex:1;padding:10px;background:var(--nt-surface-2);border-radius:6px;font-size:12px;">••••••••••••</code>
+        <button class="newtheme-btn newtheme-btn-ghost" id="epp-reveal" style="padding:8px 12px;font-size:12px;">Reveal</button>
+    </div>
+</div>
+
+{# WHOIS Contact Card #}
+<div class="newtheme-content-card" style="margin-top:16px;">
+    <h4 style="margin:0 0 4px;font-weight:600;font-size:14px;">WHOIS Contact</h4>
+    <p style="margin:0 0 10px;font-size:11px;color:var(--nt-ink-3);">Update contact details</p>
+    <form class="api-form" action="{{ 'api/client/servicedomain/update_contacts'|url }}" data-api-msg="Contact updated" method="post">
+        <input type="hidden" name="CSRFToken" value="{{ CSRFToken }}"/>
+        <input type="hidden" name="order_id" value="{{ order.id }}">
+        <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;">
+            <input type="text" name="contact[first_name]" value="{{ service.contact.first_name }}" placeholder="First Name" required style="width:100%;padding:8px;border:1px solid var(--nt-border);border-radius:6px;font-size:12px;">
+            <input type="text" name="contact[last_name]" value="{{ service.contact.last_name }}" placeholder="Last Name" required style="width:100%;padding:8px;border:1px solid var(--nt-border);border-radius:6px;font-size:12px;">
+            <input type="email" name="contact[email]" value="{{ service.contact.email }}" placeholder="Email" required style="width:100%;padding:8px;border:1px solid var(--nt-border);border-radius:6px;font-size:12px;">
+            <input type="text" name="contact[company]" value="{{ service.contact.company }}" placeholder="Company" style="width:100%;padding:8px;border:1px solid var(--nt-border);border-radius:6px;font-size:12px;">
+            <input type="text" name="contact[address1]" value="{{ service.contact.address1 }}" placeholder="Address" required style="width:100%;padding:8px;border:1px solid var(--nt-border);border-radius:6px;font-size:12px;">
+            <input type="text" name="contact[city]" value="{{ service.contact.city }}" placeholder="City" required style="width:100%;padding:8px;border:1px solid var(--nt-border);border-radius:6px;font-size:12px;">
+            <input type="text" name="contact[state]" value="{{ service.contact.state }}" placeholder="State" required style="width:100%;padding:8px;border:1px solid var(--nt-border);border-radius:6px;font-size:12px;">
+            <input type="text" name="contact[postcode]" value="{{ service.contact.postcode }}" placeholder="Postcode" required style="width:100%;padding:8px;border:1px solid var(--nt-border);border-radius:6px;font-size:12px;">
+        </div>
+        <button type="submit" class="newtheme-btn newtheme-btn-primary" style="width:100%;padding:8px;font-size:12px;margin-top:10px;">Update Contact</button>
+    </form>
+</div>
+{% endif %}
+
+<script>
+document.getElementById('domain-lock').addEventListener('click', function(e) {
+    e.preventDefault();
+    API.client.post('servicedomain/lock', { order_id: {{ order.id }} },
+        function() {
+            FOSSBilling.message('Domain locked');
+            document.getElementById('domain-lock').style.display = 'none';
+            document.getElementById('domain-unlock').style.display = '';
+        },
+        function(res) { FOSSBilling.message(res.message, 'error'); }
+    );
+});
+
+document.getElementById('domain-unlock').addEventListener('click', function(e) {
+    e.preventDefault();
+    API.client.post('servicedomain/unlock', { order_id: {{ order.id }} },
+        function() {
+            FOSSBilling.message('Domain unlocked');
+            document.getElementById('domain-unlock').style.display = 'none';
+            document.getElementById('domain-lock').style.display = '';
+        },
+        function(res) { FOSSBilling.message(res.message, 'error'); }
+    );
+});
+
+document.getElementById('domain-enable-pp').addEventListener('click', function(e) {
+    e.preventDefault();
+    API.client.post('servicedomain/enable_privacy_protection', { order_id: {{ order.id }} },
+        function() {
+            FOSSBilling.message('Privacy enabled');
+            document.getElementById('domain-enable-pp').style.display = 'none';
+            document.getElementById('domain-disable-pp').style.display = '';
+        },
+        function(res) { FOSSBilling.message(res.message, 'error'); }
+    );
+});
+
+document.getElementById('domain-disable-pp').addEventListener('click', function(e) {
+    e.preventDefault();
+    API.client.post('servicedomain/disable_privacy_protection', { order_id: {{ order.id }} },
+        function() {
+            FOSSBilling.message('Privacy disabled');
+            document.getElementById('domain-disable-pp').style.display = 'none';
+            document.getElementById('domain-enable-pp').style.display = '';
+        },
+        function(res) { FOSSBilling.message(res.message, 'error'); }
+    );
+});
+
+document.getElementById('epp-reveal').addEventListener('click', function(e) {
+    e.preventDefault();
+    var btn = this;
+    btn.textContent = 'Loading...';
+    API.client.post('servicedomain/get_transfer_code', { order_id: {{ order.id }} },
+        function(code) {
+            document.getElementById('epp-code').textContent = code;
+            btn.textContent = 'Copied!';
+            navigator.clipboard.writeText(code);
+            setTimeout(function(){ btn.textContent = 'Reveal'; }, 2000);
+        },
+        function(res) { FOSSBilling.message(res.message, 'error'); btn.textContent = 'Reveal'; }
+    );
+});
+</script>

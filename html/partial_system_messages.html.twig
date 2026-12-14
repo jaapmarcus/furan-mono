@@ -1,0 +1,190 @@
+{% macro alert(type, message, title = null, dismissible = true, icon = null) %}
+    {% set icons = {
+        'success': '<svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M22 11.08V12a10 10 0 1 1-5.93-9.14"/><path d="M22 4L12 14.01l-3-3"/></svg>',
+        'error': '<svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"/><line x1="15" y1="9" x2="9" y2="15"/><line x1="9" y1="9" x2="15" y2="15"/></svg>',
+        'warning': '<svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M10.29 3.86L1.82 18a2 2 0 0 0 1.71 3h16.94a2 2 0 0 0 1.71-3L13.71 3.86a2 2 0 0 0-3.42 0z"/><line x1="12" y1="9" x2="12" y2="13"/><line x1="12" y1="17" x2="12.01" y2="17"/></svg>',
+        'info': '<svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"/><line x1="12" y1="16" x2="12" y2="12"/><line x1="12" y1="8" x2="12.01" y2="8"/></svg>'
+    } %}
+    
+    {% set icon = icon|default(icons[type]|default('')) %}
+    {% set bg_colors = {
+        'success': 'bg-success-lt',
+        'error': 'bg-danger-lt',
+        'warning': 'bg-warning-lt',
+        'info': 'bg-info-lt'
+    } %}
+    {% set text_colors = {
+        'success': 'text-success',
+        'error': 'text-danger',
+        'warning': 'text-warning',
+        'info': 'text-info'
+    } %}
+    {% set border_colors = {
+        'success': 'border-success',
+        'error': 'border-danger',
+        'warning': 'border-warning',
+        'info': 'border-info'
+    } %}
+    
+    <div class="system-alert system-alert-{{ type }} {{ bg_colors[type]|default('') }} border {{ border_colors[type]|default('') }} rounded-3 p-4 mb-3 position-relative" role="alert">
+        <div class="d-flex align-items-start gap-3">
+            {% if icon %}
+            <div class="system-alert-icon {{ text_colors[type]|default('') }} flex-shrink-0">
+                {{ icon|raw }}
+            </div>
+            {% endif %}
+            <div class="system-alert-content flex-grow-1">
+                {% if title %}
+                <h5 class="system-alert-title {{ text_colors[type]|default('') }} mb-1 fw-semibold">{{ title }}</h5>
+                {% endif %}
+                <div class="system-alert-message text-muted">{{ message|raw }}</div>
+            </div>
+            {% if dismissible %}
+            <button type="button" class="system-alert-close btn-close position-absolute top-0 end-0 m-3" data-bs-dismiss="alert" aria-label="Close"></button>
+            {% endif %}
+        </div>
+    </div>
+{% endmacro %}
+
+{% macro toast(type, message, title = null, icon = null) %}
+    {% set icons = {
+        'success': '<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M22 11.08V12a10 10 0 1 1-5.93-9.14"/><path d="M22 4L12 14.01l-3-3"/></svg>',
+        'error': '<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"/><line x1="15" y1="9" x2="9" y2="15"/><line x1="9" y1="9" x2="15" y2="15"/></svg>',
+        'warning': '<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M10.29 3.86L1.82 18a2 2 0 0 0 1.71 3h16.94a2 2 0 0 0 1.71-3L13.71 3.86a2 2 0 0 0-3.42 0z"/><line x1="12" y1="9" x2="12" y2="13"/><line x1="12" y1="17" x2="12.01" y2="17"/></svg>',
+        'info': '<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"/><line x1="12" y1="16" x2="12" y2="12"/><line x1="12" y1="8" x2="12.01" y2="8"/></svg>'
+    } %}
+    
+    {% set icon = icon|default(icons[type]|default('')) %}
+    {% set bg_colors = {
+        'success': 'bg-success',
+        'error': 'bg-danger',
+        'warning': 'bg-warning',
+        'info': 'bg-info'
+    } %}
+    
+    <div class="system-toast system-toast-{{ type }} {{ bg_colors[type]|default('bg-primary') }} text-white rounded-3 p-3 mb-2 shadow-sm" role="alert">
+        <div class="d-flex align-items-center gap-2">
+            {% if icon %}
+            <div class="system-toast-icon flex-shrink-0">
+                {{ icon|raw }}
+            </div>
+            {% endif %}
+            <div class="system-toast-content flex-grow-1">
+                {% if title %}
+                <div class="system-toast-title fw-semibold small">{{ title }}</div>
+                {% endif %}
+                <div class="system-toast-message small">{{ message|raw }}</div>
+            </div>
+            <button type="button" class="system-toast-close btn-close btn-close-white ms-auto" data-bs-dismiss="toast" aria-label="Close"></button>
+        </div>
+    </div>
+{% endmacro %}
+
+{% macro inline(type, message, icon = null) %}
+    {% set icons = {
+        'success': '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M22 11.08V12a10 10 0 1 1-5.93-9.14"/><path d="M22 4L12 14.01l-3-3"/></svg>',
+        'error': '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"/><line x1="15" y1="9" x2="9" y2="15"/><line x1="9" y1="9" x2="15" y2="15"/></svg>',
+        'warning': '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M10.29 3.86L1.82 18a2 2 0 0 0 1.71 3h16.94a2 2 0 0 0 1.71-3L13.71 3.86a2 2 0 0 0-3.42 0z"/><line x1="12" y1="9" x2="12" y2="13"/><line x1="12" y1="17" x2="12.01" y2="17"/></svg>',
+        'info': '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"/><line x1="12" y1="16" x2="12" y2="12"/><line x1="12" y1="8" x2="12.01" y2="8"/></svg>'
+    } %}
+    
+    {% set icon = icon|default(icons[type]|default('')) %}
+    {% set text_colors = {
+        'success': 'text-success',
+        'error': 'text-danger',
+        'warning': 'text-warning',
+        'info': 'text-info'
+    } %}
+    
+    <div class="system-inline system-inline-{{ type }} d-inline-flex align-items-center gap-2 {{ text_colors[type]|default('') }}" role="alert">
+        {% if icon %}
+        <span class="system-inline-icon flex-shrink-0">{{ icon|raw }}</span>
+        {% endif %}
+        <span class="system-inline-message small">{{ message|raw }}</span>
+    </div>
+{% endmacro %}
+
+{% macro status(type, message, size = 'md') %}
+    {% set sizes = {
+        'sm': 'badge-sm',
+        'md': '',
+        'lg': 'badge-lg'
+    } %}
+    {% set bg_colors = {
+        'success': 'bg-success',
+        'error': 'bg-danger',
+        'warning': 'bg-warning',
+        'info': 'bg-info',
+        'neutral': 'bg-secondary'
+    } %}
+    
+    <span class="system-status system-status-{{ type }} badge {{ bg_colors[type]|default('bg-secondary') }} {{ sizes[size]|default('') }}" role="status">
+        {{ message }}
+    </span>
+{% endmacro %}
+
+{% macro progress(type, value, message = null, size = 'md') %}
+    {% set sizes = {
+        'sm': 'progress-sm',
+        'md': '',
+        'lg': 'progress-lg'
+    } %}
+    {% set bg_colors = {
+        'success': 'bg-success',
+        'error': 'bg-danger',
+        'warning': 'bg-warning',
+        'info': 'bg-info',
+        'neutral': 'bg-secondary'
+    } %}
+    
+    <div class="system-progress system-progress-{{ type }} mb-3" role="progressbar" aria-valuenow="{{ value }}" aria-valuemin="0" aria-valuemax="100">
+        {% if message %}
+        <div class="d-flex justify-content-between mb-1">
+            <span class="system-progress-message small text-muted">{{ message }}</span>
+            <span class="system-progress-value small text-muted">{{ value }}%</span>
+        </div>
+        {% endif %}
+        <div class="progress {{ sizes[size]|default('') }}">
+            <div class="progress-bar {{ bg_colors[type]|default('bg-primary') }}" style="width: {{ value }}%"></div>
+        </div>
+    </div>
+{% endmacro %}
+
+{% macro loading(message = 'Loading...', size = 'md') %}
+    {% set sizes = {
+        'sm': 'spinner-border-sm',
+        'md': '',
+        'lg': 'spinner-border-lg'
+    } %}
+    
+    <div class="system-loading d-flex align-items-center gap-2" role="status">
+        <div class="spinner-border {{ sizes[size]|default('') }} text-primary" role="status">
+            <span class="visually-hidden">Loading...</span>
+        </div>
+        <span class="system-loading-message small text-muted">{{ message }}</span>
+    </div>
+{% endmacro %}
+
+{% macro empty_state(icon, title, message, action_text = null, action_url = null) %}
+    <div class="system-empty-state text-center py-5">
+        {% if icon %}
+        <div class="system-empty-icon mb-3 text-muted">
+            {{ icon|raw }}
+        </div>
+        {% endif %}
+        <h4 class="system-empty-title mb-2">{{ title }}</h4>
+        <p class="system-empty-message text-muted mb-3">{{ message }}</p>
+        {% if action_text and action_url %}
+        <a href="{{ action_url }}" class="btn btn-primary">{{ action_text }}</a>
+        {% endif %}
+    </div>
+{% endmacro %}
+
+{% macro error_page(code, title, message, action_text = 'Go back to home', action_url = '/') %}
+    <div class="system-error-page d-flex flex-column align-items-center justify-content-center py-5">
+        <div class="system-error-code display-1 fw-bold text-muted mb-3">{{ code }}</div>
+        <h2 class="system-error-title mb-2">{{ title }}</h2>
+        <p class="system-error-message text-muted mb-4">{{ message }}</p>
+        <a href="{{ action_url|url }}" class="btn btn-primary">{{ action_text }}</a>
+    </div>
+{% endmacro %}

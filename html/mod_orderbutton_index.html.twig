@@ -1,0 +1,549 @@
+{% extends request.ajax ? "layout_blank.html.twig" : "layout_default.html.twig" %}
+
+{% import "macro_functions.html.twig" as mf %}
+
+{% set loader_nr = request.loader | default("8")%}
+{% set loader_url = ('img/assets/loaders/loader'~loader_nr~'.gif') %}
+{% set product = request.order ? guest.product_get({"id":request.order}) : null %}
+
+{% set category_filter = request.category %}
+{% set cart_currency = guest.cart_get_currency %}
+
+{% block page_header %}
+{% if request.order matches '/^\\d+$/' %}{{ (request.order == 1 ? 'Domain Configuration' : 'Product Configuration')|trans }}
+{% elseif request.checkout matches '/^\\d+$/' %}Cart
+{% elseif category_filter == 'hosting-product' %}Hosting
+{% elseif category_filter == 'domain-product' %}Domain
+{% elseif category_filter == 'vps-product' %}VPS
+{% elseif category_filter == 'latest' %}Latest Product
+{% elseif category_filter == 'email-product' %}Email
+{% else %}Order{% endif %}
+{% endblock %}
+
+{% block body_class %}order-index{% endblock %}
+{% block breadcrumb %}
+{% if request.order matches '/^\\d+$/' %}
+<li class="breadcrumb-item"><a href="{{ 'order' |url}}">{{ 'Order'|trans }}</a></li>
+<li class="breadcrumb-item active" aria-current="page">{{ (request.order == 1 ? 'Domain Configuration' : 'Product Configuration')|trans }}</li>
+{% elseif request.checkout matches '/^\\d+$/' %}
+<li class="breadcrumb-item"><a href="{{ 'order' |url}}">{{ 'Order'|trans }}</a></li>
+<li class="breadcrumb-item active" aria-current="page">{{ 'Cart'|trans }}</li>
+{% endif %}
+{% endblock %}
+
+{% block content_before %}{% endblock %}
+
+{% block content %}
+{# Product Configuration Page #}
+{% if request.order matches '/^\\d+$/' and product %}
+<div class="newtheme-content-card">
+    <div class="newtheme-card-header">
+        <h3 class="newtheme-card-title">{{ product.title }}</h3>
+    </div>
+    
+    <form method="post" class="api-form" action="{{ 'api/guest/cart/add_item'|url }}" data-api-msg="{{ 'Product was added to shopping cart'|trans }}" data-api-redirect="{{ 'orderbutton'|url({ 'checkout' : 1 }) }}">
+        <input type="hidden" name="CSRFToken" value="{{ CSRFToken }}"/>
+        <input type="hidden" name="id" value="{{ product.id }}" />
+        
+        <div style="margin-bottom: 20px; position: relative; display: inline-block;">
+            {% if product.pricing.type == 'recurrent' %}
+                <select name="period" class="form-control newtheme-form-select" style="max-width: 300px; padding-right: 40px;">
+                {% for code,prices in product.pricing.recurrent %}
+                    {% if prices.enabled %}
+                    <option value="{{code}}">{{ (prices.price * cart_currency.conversion_rate)|format_currency(cart_currency.code) }} / {% if code == '1M' %}Month{% elseif code == '1Y' %}Year{% elseif code == '1W' %}Week{% elseif code == '3M' %}3 Months{% elseif code == '6M' %}6 Months{% elseif code == '2Y' %}2 Years{% elseif code == '3Y' %}3 Years{% else %}{{ code }}{% endif %}</option>
+                    {% endif %}
+                {% endfor %}
+                </select>
+                <svg style="position: absolute; right: 12px; top: 50%; transform: translateY(-50%); width: 16px; height: 16px; pointer-events: none; color: #6b7280;" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M6 9l6 6 6-6"/></svg>
+            {% elseif product.pricing.type == 'one-time' %}
+                <span>{{ (product.pricing.once.price * cart_currency.conversion_rate)|format_currency(cart_currency.code) }}</span>
+            {% elseif product.pricing.type == 'free' %}
+                <span class="newtheme-badge newtheme-badge-green">Free</span>
+            {% endif %}
+        </div>
+        
+        {# Include product type specific form #}
+        {% set tpl = "mod_service"~product.type~"_order_form.html.twig" %}
+        {{ include(tpl, product) }}
+        
+        {{ include('mod_orderbutton_addons.html.twig', product) }}
+        
+        <div style="margin-top: 20px;">
+            <button type="submit" class="newtheme-btn newtheme-btn-primary">Add to Cart</button>
+            <a href="{{ '/order'|url }}" class="newtheme-btn newtheme-btn-ghost" style="margin-left: 10px;">Back</a>
+        </div>
+    </form>
+</div>
+
+{# Cart/Checkout Page #}
+{% elseif request.checkout %}
+{% set cart = guest.cart_get %}
+{% set affCart = null %}
+{% if guest.extension_is_on({"mod":"affiliate"}) %}
+    {% set affCart = guest.affiliate_get_cart %}
+{% endif %}
+{% if cart.items %}
+<div class="newtheme-content-card">
+    <div class="newtheme-card-header">
+        <h3 class="newtheme-card-title">Shopping Cart</h3>
+    </div>
+    <table class="newtheme-table">
+        <thead><tr><th>Product</th><th>Price</th><th></th></tr></thead>
+        <tbody>
+        {% for item in cart.items %}
+        <tr>
+            <td>{{ item.title }}</td>
+            <td>
+                {% if item.discount_price %}
+                <span style="text-decoration: line-through; color: var(--nt-ink-4);">{{ (item.total * cart_currency.conversion_rate)|format_currency(cart_currency.code) }}</span>
+                <strong style="color: var(--nt-success);">{{ ((item.total - item.discount_price) * cart_currency.conversion_rate)|format_currency(cart_currency.code) }}</strong>
+                {% else %}
+                {{ (item.total * cart_currency.conversion_rate)|format_currency(cart_currency.code) }}
+                {% endif %}
+            </td>
+            <td style="text-align:right;"><a href="{{ 'api/guest/cart/remove_item'|url({ 'id': item.id, 'CSRFToken': CSRFToken }) }}" class="newtheme-btn newtheme-btn-ghost newtheme-btn-sm api-link" data-api-reload="1">Remove</a></td>
+        </tr>
+        {% endfor %}
+        </tbody>
+    </table>
+    <div style="text-align: right; margin-top: 20px;">
+        {% if affCart and affCart.affiliate_discount > 0 %}
+        <div><span style="text-decoration: line-through; color: var(--nt-ink-4);">{{ (affCart.subtotal * cart_currency.conversion_rate)|format_currency(cart_currency.code) }}</span></div>
+        <strong>Total: {{ (affCart.affiliate_total * cart_currency.conversion_rate)|format_currency(cart_currency.code) }}</strong>
+        {% else %}
+        <strong>Total: {{ (cart.total * cart_currency.conversion_rate)|format_currency(cart_currency.code) }}</strong>
+        {% endif %}
+    </div>
+</div>
+
+{% if not cart.promocode %}
+<div style="margin-top: 15px;">
+    <a href="javascript:void(0)" id="show-promo-field" onclick="document.getElementById('apply-promo').style.display='block';this.style.display='none'" style="color: var(--nt-primary); cursor: pointer; text-decoration: underline;" title="Using both coupon and refer code isn't allowed. If you do that, only refer code will be applied at checkout.">Have a coupon code?</a>
+</div>
+{% endif %}
+<form action="{{ 'api/guest/cart/apply_promo'|url }}" method="post" class="api-form" data-api-msg="Promo code was applied for your order" data-api-reload="1" {% if not cart.promocode %}style="display:none;"{% endif %} id="apply-promo">
+    <input type="hidden" name="CSRFToken" value="{{ CSRFToken }}"/>
+    <div style="margin-top: 15px; display: flex; gap: 10px; align-items: center;">
+        <input type="text" name="promocode" id="promocode" value="{{ request.promocode|default(cart.promocode) }}" placeholder="Enter coupon code" style="flex: 1; padding: 8px 12px; border: 1px solid var(--nt-ink-3); border-radius: 4px;">
+        {% if cart.promocode %}
+        <a href="{{ 'api/guest/cart/remove_promo'|url({ 'CSRFToken': CSRFToken }) }}" class="newtheme-btn newtheme-btn-ghost api-link" type="button" data-api-reload="1">Remove</a>
+        {% else %}
+        <button type="submit" class="newtheme-btn newtheme-btn-secondary">Apply</button>
+        {% endif %}
+    </div>
+</form>
+
+{% if guest.extension_is_on({"mod":"affiliate"}) %}
+{% set affCart = guest.affiliate_get_cart %}
+{% set affCode = affCart.affiliate_promo_code ?: '' %}
+{% set showAffiliateField = affCode|length > 0 %}
+<div style="margin-top: 15px;">
+    <a href="javascript:void(0)" id="show-affiliate-field" onclick="document.getElementById('apply-affiliate').style.display='block';this.style.display='none'" style="color: var(--nt-primary); cursor: pointer; text-decoration: underline;" title="Using both coupon and refer code isn't allowed. If you do that, only refer code will be applied at checkout.">Have a refer code?</a>
+</div>
+<form action="{{ 'api/guest/affiliate/apply_promo'|url }}" method="post" class="api-form" data-api-msg="Refer code was applied" data-api-reload="1" {% if not showAffiliateField %}style="display:none;"{% endif %} id="apply-affiliate">
+    <input type="hidden" name="CSRFToken" value="{{ CSRFToken }}"/>
+    <div style="margin-top: 15px; display: flex; gap: 10px; align-items: center;">
+        <input type="text" name="promocode" id="refercode" value="{{ affCode }}" placeholder="Enter refer code" style="flex: 1; padding: 8px 12px; border: 1px solid var(--nt-ink-3); border-radius: 4px;">
+        <button type="submit" class="newtheme-btn newtheme-btn-secondary">Apply</button>
+    </div>
+</form>
+
+{% if showAffiliateField %}
+<div id="affiliate-promo-applied" style="margin-top: 10px; color: var(--nt-success);">
+    Refer code applied! <a href="{{ 'api/guest/affiliate/remove_promo'|url({ 'CSRFToken': CSRFToken }) }}" class="api-link newtheme-btn newtheme-btn-ghost newtheme-btn-sm" data-api-msg="Refer code removed" data-api-reload="1">Remove</a>
+</div>
+{% endif %}
+{% endif %}
+
+<script>
+document.addEventListener('DOMContentLoaded', function() {
+    var showPromoLink = document.getElementById('show-promo-field');
+    var promoForm = document.getElementById('apply-promo');
+    if (showPromoLink && promoForm) {
+        showPromoLink.addEventListener('click', function(e) {
+            e.preventDefault();
+            promoForm.style.display = showPromoLink.style.display === 'none' ? 'block' : 'none';
+            if (promoForm.style.display === 'block') {
+                showPromoLink.style.display = 'none';
+            }
+        });
+    }
+    
+    var showAffLink = document.getElementById('show-affiliate-field');
+    var affForm = document.getElementById('apply-affiliate');
+    if (showAffLink && affForm) {
+        showAffLink.addEventListener('click', function(e) {
+            e.preventDefault();
+            affForm.style.display = showAffLink.style.display === 'none' ? 'block' : 'none';
+            if (affForm.style.display === 'block') {
+                showAffLink.style.display = 'none';
+            }
+        });
+    }
+    
+    // Function to apply refer code via API
+    function applyReferCode(refCode) {
+        if (!refCode) return;
+        
+        // Get CSRF token
+        var csrfInput = document.querySelector('input[name="CSRFToken"]');
+        var csrfToken = csrfInput ? csrfInput.value : '';
+        
+        var appliedMsg = document.getElementById('affiliate-promo-applied');
+        
+        // If already applied, just set checkout form
+        if (appliedMsg && appliedMsg.style.display !== 'none') {
+            var checkoutForm = document.querySelector('form[action*="cart/checkout"]');
+            if (checkoutForm) {
+                var affPromoInput = document.getElementById('affiliate_promo_input');
+                if (affPromoInput) affPromoInput.value = refCode;
+            }
+            return;
+        }
+        
+        // Make API call directly
+        fetch('{{ "api/guest/affiliate/apply_promo"|url }}', {
+            method: 'POST',
+            headers: {
+                'Content-Type': 'application/json',
+            },
+            body: JSON.stringify({
+                promocode: refCode,
+                CSRFToken: csrfToken
+            }),
+            credentials: 'same-origin'
+        })
+        .then(function(response) { return response.json(); })
+        .then(function(data) {
+            if (data.success) {
+                // Reload page to show applied state
+                window.location.reload();
+            } else if (data.error) {
+                // Show error to user
+                console.error('Refer code rejected:', data.error);
+                alert(data.error || 'Invalid referral code');
+            }
+        })
+        .catch(function(err) {
+            console.error('Error applying refer code:', err);
+            alert('Error applying referral code. Please try again.');
+        });
+    }
+    
+    // Get refer code from input field if already applied (server sets this on page load)
+    var affInput = document.getElementById('refercode');
+    var affCodeInput = document.getElementById('refercode');
+    var alreadyApplied = affCodeInput && affCodeInput.value && affCodeInput.value.trim().length > 0;
+    console.log('alreadyApplied:', alreadyApplied);
+    
+    if (alreadyApplied) {
+        // Already applied - set in checkout form
+        var checkoutForm = document.querySelector('form[action*="cart/checkout"]');
+        if (checkoutForm) {
+            var affPromoInput = document.getElementById('affiliate_promo_input');
+            if (affPromoInput && affCodeInput) {
+                affPromoInput.value = affCodeInput.value.trim();
+            }
+        }
+    }
+    
+    // Set affiliate promo in checkout form via API validation
+    var checkoutForm = document.querySelector('form[action*="cart/checkout"]');
+    if (checkoutForm) {
+        // Validate on checkout submit
+        checkoutForm.addEventListener('submit', function(e) {
+            var affPromoInput = document.getElementById('affiliate_promo_input');
+            if (affPromoInput && affPromoInput.value) {
+                var code = affPromoInput.value;
+                // Validate using client API (logged in) before submit
+                var csrfInput = document.querySelector('input[name="CSRFToken"]');
+                var csrfToken = csrfInput ? csrfInput.value : '';
+                
+                e.preventDefault();
+                
+                fetch('{{ "api/client/affiliate/validate_promo"|url }}', {
+                    method: 'POST',
+                    headers: {
+                        'Content-Type': 'application/x-www-form-urlencoded',
+                    },
+                    body: 'promocode=' + encodeURIComponent(code) + '&CSRFToken=' + encodeURIComponent(csrfToken),
+                    credentials: 'same-origin'
+                })
+                .then(function(response) { return response.json(); })
+                .then(function(data) {
+                    if (data.success) {
+                        // Valid - submit form
+                        checkoutForm.submit();
+                    } else if (data.error) {
+                        // Clear and show error
+                        affPromoInput.value = '';
+                        FOSSBilling.message(data.error.message || 'Refer code is invalid', 'error');
+                        window.location.reload();
+                    }
+                })
+                .catch(function(err) {
+                    checkoutForm.submit();
+                });
+            }
+        });
+    }
+});
+</script>
+
+<div class="newtheme-content-card" style="margin-top: 20px;">
+    <div class="newtheme-card-header">
+        <h3 class="newtheme-card-title">Checkout</h3>
+    </div>
+    <form class="api-form" method="post" action="{{ 'api/client/cart/checkout'|url }}" data-api-jsonp="onOrderCheckout" id="checkoutForm">
+        <input type="hidden" name="CSRFToken" value="{{ CSRFToken }}"/>
+        <input type="hidden" name="affiliate_promo" id="affiliate_promo_input" value=""/>
+        
+        {% if cart.total > 0 %}
+        <div style="margin-bottom: 20px;">
+            <label style="font-weight: 600; display: block; margin-bottom: 8px;">Payment Method</label>
+            {% for gtw in guest.invoice_gateways %}
+            {% if cart.currency.code in gtw.accepted_currencies %}
+            <label style="display: block; margin-bottom: 8px;">
+                <input type="radio" name="gateway_id" value="{{ gtw.id }}" {{ loop.first ? 'checked' : '' }}>
+                {{ gtw.title }}
+            </label>
+            {% endif %}
+            {% endfor %}
+        </div>
+        {% endif %}
+        
+        <div style="margin-bottom: 20px;">
+            <button type="submit" class="newtheme-btn newtheme-btn-primary" id="checkoutBtn">
+                Complete Order
+            </button>
+        </div>
+    </form>
+</div>
+
+<script>
+function onOrderCheckout(result) {
+    if (result.invoice_hash) {
+        API.guest.post('invoice/payment', { hash: result.invoice_hash, gateway_id: result.gateway_id, auto_redirect: true },
+            function(r) {
+                if (r.iframe) {
+                    // Show payment iframe
+                    var paymentEl = document.getElementById('payment-section');
+                    if (paymentEl) {
+                        document.getElementById('payment-section').innerHTML = r.result;
+                        var checkoutEl = document.getElementById('checkout-section');
+                        if (checkoutEl) checkoutEl.style.display = 'none';
+                        paymentEl.style.display = 'block';
+                    }
+                } else {
+                    // Redirect to payment gateway
+                    var link = '{{ "invoice/banklink"|url }}' + '/' + result.invoice_hash + '/' + result.gateway_id;
+                    window.top.location.href = link;
+                }
+            });
+    } else if (result.redirect) {
+        window.top.location.href = result.redirect;
+    } else if (result.order_id) {
+        window.top.location.href = '{{ "order/service/manage"|url }}/' + result.order_id;
+    } else {
+        window.top.location.href = '{{ "order/service"|url }}';
+    }
+}
+</script>
+
+{% elseif cart.items %}
+<div class="newtheme-content-card">
+    <div class="newtheme-card-header">
+        <h3 class="newtheme-card-title">Shopping Cart</h3>
+    </div>
+    <table class="newtheme-table">
+        <thead><tr><th>Product</th><th>Price</th><th></th></tr></thead>
+        <tbody>
+        {% for item in cart.items %}
+        <tr>
+            <td>{{ item.title }}</td>
+            <td>
+                {% if item.discount_price %}
+                <span style="text-decoration: line-through; color: var(--nt-ink-4);">{{ (item.total * cart_currency.conversion_rate)|format_currency(cart_currency.code) }}</span>
+                <strong style="color: var(--nt-success);">{{ ((item.total - item.discount_price) * cart_currency.conversion_rate)|format_currency(cart_currency.code) }}</strong>
+                {% else %}
+                {{ (item.total * cart_currency.conversion_rate)|format_currency(cart_currency.code) }}
+                {% endif %}
+            </td>
+            <td style="text-align:right;"><a href="{{ 'api/guest/cart/remove_item'|url({ 'id': item.id, 'CSRFToken': CSRFToken }) }}" class="newtheme-btn newtheme-btn-ghost newtheme-btn-sm api-link" data-api-reload="1">Remove</a></td>
+        </tr>
+        {% endfor %}
+        </tbody>
+    </table>
+    <div style="text-align: right; margin-top: 20px;">
+        <strong>Total: {{ (cart.total * cart_currency.conversion_rate)|format_currency(cart_currency.code) }}</strong>
+    </div>
+</div>
+        <strong>Total: {{ (finalTotal * cart_currency.conversion_rate)|format_currency(cart_currency.code) }}</strong>
+    </div>
+</div>
+
+<div class="newtheme-content-card" style="margin-top: 20px; text-align: center;">
+    <p style="margin-bottom: 15px;">Please login to complete your purchase</p>
+    <a href="{{ 'login'|url }}?redirect={{ 'orderbutton?checkout=1'|url }}" class="newtheme-btn newtheme-btn-primary">Login</a>
+    <a href="{{ 'signup'|url }}?redirect={{ 'orderbutton?checkout=1'|url }}" class="newtheme-btn newtheme-btn-ghost" style="margin-left: 10px;">Register</a>
+</div>
+
+{% else %}
+<div class="newtheme-content-card">
+    <div class="newtheme-card-header">
+        <h3 class="newtheme-card-title">Shopping Cart</h3>
+    </div>
+    <p style="text-align:center; padding: 40px; color: var(--nt-ink-4);">Your cart is empty</p>
+</div>
+{% endif %}
+
+{# Product Listing Page #}
+{% else %}
+<div class="newtheme-content-card" style="margin-bottom: 20px;">
+    <div class="newtheme-card-header">
+        <h3 class="newtheme-card-title">
+            {% if category_filter == 'hosting-product' %}Hosting
+            {% elseif category_filter == 'domain-product' %}Domain
+            {% elseif category_filter == 'vps-product' %}VPS
+            {% elseif category_filter == 'latest' %}Latest Product
+            {% elseif category_filter == 'email-product' %}Email
+            {% else %}Default{% endif %}
+        </h3>
+        <div class="newtheme-tabs">
+            <a href="{{ '/order'|url }}?category=hosting-product" class="newtheme-tab{% if category_filter == 'hosting-product' %} active{% endif %}">Hosting</a>
+            <a href="{{ '/order'|url }}?category=vps-product" class="newtheme-tab{% if category_filter == 'vps-product' %} active{% endif %}">VPS</a>
+            <a href="{{ '/order'|url }}?category=latest" class="newtheme-tab{% if category_filter == 'latest' %} active{% endif %}">Latest Product</a>
+            <a href="{{ '/order'|url }}" class="newtheme-tab{% if not category_filter %} active{% endif %}">Default</a>
+            <a href="{{ '/order'|url }}?category=domain-product" class="newtheme-tab{% if category_filter == 'domain-product' %} active{% endif %}">Domain</a>
+        </div>
+    </div>
+</div>
+
+{% set cart = guest.cart_get %}
+<div style="text-align: right; margin-bottom: 16px;">
+    <a href="{{ 'orderbutton?checkout=1'|url }}" class="newtheme-btn newtheme-btn-primary">
+        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 19a2 2 0 1 0 4 0a2 2 0 1 0 -4 0"/><path d="M15 19a2 2 0 1 0 4 0a2 2 0 1 0 -4 0"/><path d="M17 17h-11v-14h-2"/><path d="M6 5l14 1l-1 7h-13"/></svg>
+        Cart {% if cart.items|length > 0 %}({{ cart.items|length }}){% endif %}
+    </a>
+</div>
+
+{# Product cards grid #}
+<div class="newtheme-products-grid">
+{% set all_products = guest.product_get_list({ "per_page": 100, "status": "enabled" }) %}
+{% set displayed = 0 %}
+{% for prod in all_products.list %}
+    {# Filter by product type #}
+    {% set prod_type = prod.type %}
+    {% set show_product = false %}
+    {% if not category_filter %}
+        {% set show_product = true %}
+    {% elseif category_filter == 'hosting-product' and prod_type == 'hosting' %}
+        {% set show_product = true %}
+    {% elseif category_filter == 'domain-product' and prod_type == 'domain' %}
+        {% set show_product = true %}
+    {% elseif category_filter == 'vps-product' and prod_type == 'vps' %}
+        {% set show_product = true %}
+    {% elseif category_filter == 'email-product' and prod_type == 'email' %}
+        {% set show_product = true %}
+    {% elseif category_filter == 'latest' %}
+        {% set show_product = true %}
+    {% endif %}
+    
+    {% if show_product %}
+    {% set displayed = displayed + 1 %}
+    <div class="newtheme-product-card">
+        <div class="newtheme-product-header">
+            <h4>{{ prod.title }}</h4>
+            <span class="newtheme-badge newtheme-badge-green">{{ prod.type|title }}</span>
+        </div>
+        <p class="newtheme-product-desc">{{ prod.description|truncate(100) }}</p>
+        <div class="newtheme-product-pricing">
+            {% if prod.pricing.type == 'recurrent' %}
+                {% for period, prices in prod.pricing.recurrent %}
+                    {% if prices.enabled and loop.index0 == 0 %}
+                    <div class="price">{{ (prices.price * cart_currency.conversion_rate)|format_currency(cart_currency.code) }}<span>/{{ period }}</span></div>
+                    {% endif %}
+                {% endfor %}
+            {% elseif prod.pricing.type == 'one-time' %}
+                <div class="price">{{ (prod.pricing.once.price * cart_currency.conversion_rate)|format_currency(cart_currency.code) }}</div>
+            {% elseif prod.pricing.type == 'free' %}
+                <div class="price">Free</div>
+            {% endif %}
+        </div>
+        <a href="{{ '/orderbutton'|url }}?order={{ prod.id }}" class="newtheme-btn newtheme-btn-primary" style="width: 100%; justify-content: center;">Order Now</a>
+    </div>
+    {% endif %}
+{% endfor %}
+</div>
+
+{% if displayed == 0 %}
+<div style="text-align: center; padding: 40px; color: var(--nt-ink-4);">
+    No products available in this category
+</div>
+{% endif %}
+
+<script>
+document.addEventListener('DOMContentLoaded', function() {
+    // Sort products by created_at when "Latest Product" category is selected
+    var urlParams = new URLSearchParams(window.location.search);
+    var category = urlParams.get('category');
+    
+    if (category === 'latest') {
+        var productsGrid = document.querySelector('.newtheme-products-grid');
+        if (productsGrid) {
+            var productCards = Array.from(productsGrid.children);
+            
+            // Get product data from the API to get created_at timestamps
+            var productIds = productCards.map(function(card) {
+                var orderLink = card.querySelector('a[href*="order="]');
+                if (orderLink) {
+                    var match = orderLink.href.match(/order=(\d+)/);
+                    return match ? match[1] : null;
+                }
+                return null;
+            }).filter(function(id) { return id !== null; });
+            
+            // Fetch product details with created_at
+            if (productIds.length > 0) {
+                var productData = {};
+                var fetchPromises = productIds.map(function(id) {
+                    return fetch('/api/guest/product/' + id)
+                        .then(function(response) { return response.json(); })
+                        .then(function(data) {
+                            if (data && data.result) {
+                                productData[id] = data.result.created_at || '';
+                            }
+                        })
+                        .catch(function(err) {
+                            console.error('Error fetching product ' + id + ':', err);
+                        });
+                });
+                
+                Promise.all(fetchPromises).then(function() {
+                    // Sort product cards by created_at (newest first)
+                    productCards.sort(function(a, b) {
+                        var orderLinkA = a.querySelector('a[href*="order="]');
+                        var orderLinkB = b.querySelector('a[href*="order="]');
+                        var idA = orderLinkA ? orderLinkA.href.match(/order=(\d+)/)[1] : null;
+                        var idB = orderLinkB ? orderLinkB.href.match(/order=(\d+)/)[1] : null;
+                        
+                        var dateA = productData[idA] || '';
+                        var dateB = productData[idB] || '';
+                        
+                        // Sort in descending order (newest first)
+                        return dateB.localeCompare(dateA);
+                    });
+                    
+                    // Re-append sorted cards
+                    productCards.forEach(function(card) {
+                        productsGrid.appendChild(card);
+                    });
+                });
+            }
+        }
+    }
+});
+</script>
+
+{% endif %}
+{% endblock %}

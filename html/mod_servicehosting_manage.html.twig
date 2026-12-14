@@ -1,0 +1,92 @@
+{% if order.status == 'active' %}
+{% set server = service.server %}
+{% set hp = service.hosting_plan %}
+
+<style>
+.hosting-grid-desktop {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 16px;
+    margin-top: 16px;
+}
+.hosting-details-grid {
+    display: grid;
+    grid-template-columns: repeat(4, 1fr);
+    gap: 12px;
+}
+@media (max-width: 768px) {
+    .hosting-grid-desktop {
+        grid-template-columns: 1fr !important;
+    }
+    .hosting-card-desktop {
+        grid-column: span 1 !important;
+    }
+    .hosting-details-grid {
+        grid-template-columns: repeat(2, 1fr) !important;
+    }
+}
+</style>
+
+<div class="hosting-grid-desktop">
+{# Hosting Details Card #}
+<div class="newtheme-content-card hosting-card-desktop">
+    <div style="display:flex;justify-content:space-between;align-items:flex-start;margin-bottom:16px;">
+        <div>
+            <h3 style="margin:0;font-weight:600;font-size:16px;">Hosting Account</h3>
+            <p style="margin:2px 0 0;font-size:11px;color:var(--nt-ink-3);">Server details & login</p>
+        </div>
+        <a class="newtheme-btn newtheme-btn-primary" href="{{ 'servicehosting/get_login_url'|api_url(query: { 'order_id': order.id }) }}" {{ fb_api_link({ callback: 'onAfterLoginLinkCreated' }) }} style="padding:8px 12px;font-size:12px;">Go to Panel</a>
+    </div>
+    
+    <div class="hosting-details-grid">
+        <div>
+            <div style="font-size:10px;color:var(--nt-ink-4);text-transform:uppercase;">Domain</div>
+            <div style="font-weight:500;font-size:13px;"><a href="http://{{ service.domain }}" target="_blank" style="color:var(--nt-blue);">{{ service.domain }}</a></div>
+        </div>
+        <div>
+            <div style="font-size:10px;color:var(--nt-ink-4);text-transform:uppercase;">Server IP</div>
+            <div style="font-weight:500;font-size:13px;">{{ server.ip }}</div>
+        </div>
+        <div>
+            <div style="font-size:10px;color:var(--nt-ink-4);text-transform:uppercase;">Hostname</div>
+            <div style="font-weight:500;font-size:13px;">{{ server.hostname }}</div>
+        </div>
+        <div>
+            <div style="font-size:10px;color:var(--nt-ink-4);text-transform:uppercase;">Username</div>
+            <div style="font-weight:500;font-size:13px;">{{ service.username }}</div>
+        </div>
+        <div>
+            <div style="font-size:10px;color:var(--nt-ink-4);text-transform:uppercase;">Plan</div>
+            <div style="font-weight:500;font-size:13px;">{{ hp.name }}</div>
+        </div>
+        <div>
+            <div style="font-size:10px;color:var(--nt-ink-4);text-transform:uppercase;">Bandwidth</div>
+            <div style="font-weight:500;font-size:13px;">{{ hp.bandwidth }} MB/mo</div>
+        </div>
+        <div>
+            <div style="font-size:10px;color:var(--nt-ink-4);text-transform:uppercase;">Disk</div>
+            <div style="font-weight:500;font-size:13px;">{{ hp.quota }} MB</div>
+        </div>
+    </div>
+</div>
+
+{# Change Password Card #}
+<div class="newtheme-content-card">
+    <h4 style="margin:0 0 4px;font-weight:600;font-size:14px;">Change Password</h4>
+    <p style="margin:0 0 10px;font-size:11px;color:var(--nt-ink-3);">Update password</p>
+    <form action="{{ 'servicehosting/change_password'|api_url }}" method="post" {{ fb_api_form({ message: 'Password changed'|trans }) }}>
+        <input type="hidden" name="CSRFToken" value="{{ CSRFToken }}"/>
+        <input type="hidden" name="order_id" value="{{ order.id }}">
+        <input type="password" name="password" placeholder="New Password" required style="width:100%;padding:8px;border:1px solid var(--nt-border);border-radius:6px;margin-bottom:8px;font-size:12px;">
+        <input type="password" name="password_confirm" placeholder="Confirm" required style="width:100%;padding:8px;border:1px solid var(--nt-border);border-radius:6px;margin-bottom:10px;font-size:12px;">
+        <button type="submit" class="newtheme-btn newtheme-btn-primary" style="width:100%;padding:8px;font-size:12px;">Update</button>
+    </form>
+</div>
+</div>
+{% endif %}
+
+<script>
+function onAfterLoginLinkCreated(url) {
+    window.open(url, "_blank");
+}
+</script>

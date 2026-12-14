@@ -1,0 +1,401 @@
+{% extends "layout_default.html.twig" %}
+
+{% block meta_title %}System Messages Demo{% endblock %}
+
+{% block body_class %}system-messages-demo{% endblock %}
+
+{% block page_header %}
+    <h1>System Messages Demo</h1>
+    <p class="text-muted">Comprehensive system message and status notification components</p>
+{% endblock %}
+
+{% block content %}
+    {% import 'partial_system_messages.html.twig' as system %}
+
+    <div class="row">
+        <div class="col-12">
+            <div class="card mb-4">
+                <div class="card-header">
+                    <h3 class="card-title">Alert Messages</h3>
+                </div>
+                <div class="card-body">
+                    <div class="mb-4">
+                        <h5 class="mb-3">Success Alert</h5>
+                        {{ system.alert('success', 'Your changes have been saved successfully!', 'Success') }}
+                    </div>
+                    
+                    <div class="mb-4">
+                        <h5 class="mb-3">Error Alert</h5>
+                        {{ system.alert('error', 'There was an error processing your request. Please try again.', 'Error') }}
+                    </div>
+                    
+                    <div class="mb-4">
+                        <h5 class="mb-3">Warning Alert</h5>
+                        {{ system.alert('warning', 'Your session will expire in 5 minutes. Please save your work.', 'Warning') }}
+                    </div>
+                    
+                    <div class="mb-4">
+                        <h5 class="mb-3">Info Alert</h5>
+                        {{ system.alert('info', 'New features have been added to your account. Check out the dashboard!', 'Information') }}
+                    </div>
+                    
+                    <div class="mb-4">
+                        <h5 class="mb-3">Non-dismissible Alert</h5>
+                        {{ system.alert('info', 'This message cannot be dismissed by the user.', 'Important Notice', false) }}
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <div class="row">
+        <div class="col-12">
+            <div class="card mb-4">
+                <div class="card-header">
+                    <h3 class="card-title">Toast Notifications</h3>
+                </div>
+                <div class="card-body">
+                    <div class="d-flex flex-wrap gap-2 mb-3">
+                        <button type="button" class="btn btn-success" onclick="showToast('success')">
+                            Show Success Toast
+                        </button>
+                        <button type="button" class="btn btn-danger" onclick="showToast('error')">
+                            Show Error Toast
+                        </button>
+                        <button type="button" class="btn btn-warning" onclick="showToast('warning')">
+                            Show Warning Toast
+                        </button>
+                        <button type="button" class="btn btn-info" onclick="showToast('info')">
+                            Show Info Toast
+                        </button>
+                    </div>
+                    
+                    <div id="toast-container" class="position-fixed bottom-0 end-0 p-3" style="z-index: 1070;">
+                        <!-- Toasts will be dynamically added here -->
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <div class="row">
+        <div class="col-12">
+            <div class="card mb-4">
+                <div class="card-header">
+                    <h3 class="card-title">Inline Messages</h3>
+                </div>
+                <div class="card-body">
+                    <div class="d-flex flex-wrap gap-3 mb-3">
+                        <div>
+                            <span class="text-muted small mb-1 d-block">Success:</span>
+                            {{ system.inline('success', 'Operation completed') }}
+                        </div>
+                        <div>
+                            <span class="text-muted small mb-1 d-block">Error:</span>
+                            {{ system.inline('error', 'Invalid input') }}
+                        </div>
+                        <div>
+                            <span class="text-muted small mb-1 d-block">Warning:</span>
+                            {{ system.inline('warning', 'Please review') }}
+                        </div>
+                        <div>
+                            <span class="text-muted small mb-1 d-block">Info:</span>
+                            {{ system.inline('info', 'New update available') }}
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <div class="row">
+        <div class="col-12">
+            <div class="card mb-4">
+                <div class="card-header">
+                    <h3 class="card-title">Status Badges</h3>
+                </div>
+                <div class="card-body">
+                    <div class="d-flex flex-wrap gap-2 mb-3">
+                        <div>
+                            <span class="text-muted small mb-1 d-block">Default sizes:</span>
+                            <div class="d-flex gap-2">
+                                {{ system.status('success', 'Active') }}
+                                {{ system.status('error', 'Failed') }}
+                                {{ system.status('warning', 'Pending') }}
+                                {{ system.status('info', 'Processing') }}
+                                {{ system.status('neutral', 'Inactive') }}
+                            </div>
+                        </div>
+                        <div>
+                            <span class="text-muted small mb-1 d-block">Small badges:</span>
+                            <div class="d-flex gap-2">
+                                {{ system.status('success', 'Active', 'sm') }}
+                                {{ system.status('error', 'Failed', 'sm') }}
+                                {{ system.status('warning', 'Pending', 'sm') }}
+                            </div>
+                        </div>
+                        <div>
+                            <span class="text-muted small mb-1 d-block">Large badges:</span>
+                            <div class="d-flex gap-2">
+                                {{ system.status('success', 'Active', 'lg') }}
+                                {{ system.status('error', 'Failed', 'lg') }}
+                                {{ system.status('warning', 'Pending', 'lg') }}
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <div class="row">
+        <div class="col-12">
+            <div class="card mb-4">
+                <div class="card-header">
+                    <h3 class="card-title">Progress Bars</h3>
+                </div>
+                <div class="card-body">
+                    <div class="mb-4">
+                        <h5 class="mb-3">With Message</h5>
+                        {{ system.progress('success', 75, 'File upload progress') }}
+                    </div>
+                    
+                    <div class="mb-4">
+                        <h5 class="mb-3">Different Types</h5>
+                        {{ system.progress('info', 45, 'Processing') }}
+                        {{ system.progress('warning', 60, 'Reviewing') }}
+                        {{ system.progress('error', 30, 'Errors found') }}
+                    </div>
+                    
+                    <div class="mb-4">
+                        <h5 class="mb-3">Different Sizes</h5>
+                        {{ system.progress('success', 50, null, 'sm') }}
+                        {{ system.progress('info', 50, null, 'md') }}
+                        {{ system.progress('warning', 50, null, 'lg') }}
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <div class="row">
+        <div class="col-12">
+            <div class="card mb-4">
+                <div class="card-header">
+                    <h3 class="card-title">Loading States</h3>
+                </div>
+                <div class="card-body">
+                    <div class="d-flex flex-wrap gap-4 mb-3">
+                        <div>
+                            <span class="text-muted small mb-1 d-block">Small:</span>
+                            {{ system.loading('Loading...', 'sm') }}
+                        </div>
+                        <div>
+                            <span class="text-muted small mb-1 d-block">Medium:</span>
+                            {{ system.loading('Loading...', 'md') }}
+                        </div>
+                        <div>
+                            <span class="text-muted small mb-1 d-block">Large:</span>
+                            {{ system.loading('Loading...', 'lg') }}
+                        </div>
+                    </div>
+                    
+                    <div class="mb-3">
+                        <h5 class="mb-3">Custom Message</h5>
+                        {{ system.loading('Please wait while we process your request...', 'md') }}
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <div class="row">
+        <div class="col-12">
+            <div class="card mb-4">
+                <div class="card-header">
+                    <h3 class="card-title">Empty States</h3>
+                </div>
+                <div class="card-body">
+                    <div class="row">
+                        <div class="col-md-6 mb-4">
+                            <div class="border rounded p-4">
+                                <h5 class="mb-3">No Data</h5>
+                                {{ system.empty_state(
+                                    '<svg width="64" height="64" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><path d="M14 2v6h6"/><path d="M16 13H8"/><path d="M16 17H8"/><path d="M10 9H8"/></svg>',
+                                    'No Data Found',
+                                    'There are no items to display at the moment.',
+                                    'Create New',
+                                    '/order'
+                                ) }}
+                            </div>
+                        </div>
+                        
+                        <div class="col-md-6 mb-4">
+                            <div class="border rounded p-4">
+                                <h5 class="mb-3">No Results</h5>
+                                {{ system.empty_state(
+                                    '<svg width="64" height="64" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1"><circle cx="11" cy="11" r="8"/><path d="M21 21l-4.35-4.35"/></svg>',
+                                    'No Results Found',
+                                    'We couldn\'t find any results matching your search criteria.',
+                                    'Clear Search',
+                                    '#'
+                                ) }}
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <div class="row">
+        <div class="col-12">
+            <div class="card mb-4">
+                <div class="card-header">
+                    <h3 class="card-title">Usage Examples</h3>
+                </div>
+                <div class="card-body">
+                    <div class="accordion" id="usageAccordion">
+                        <div class="accordion-item">
+                            <h2 class="accordion-header">
+                                <button class="accordion-button collapsed" type="button" data-bs-toggle="collapse" data-bs-target="#usage1">
+                                    Alert Messages
+                                </button>
+                            </h2>
+                            <div id="usage1" class="accordion-collapse collapse" data-bs-parent="#usageAccordion">
+                                <div class="accordion-body">
+                                    <pre class="bg-light p-3 rounded"><code>{% verbatim %}{# Basic alert #}
+{{ system.alert('success', 'Your message here') }}
+
+{# With title #}
+{{ system.alert('error', 'Error message', 'Error Title') }}
+
+{# Non-dismissible #}
+{{ system.alert('info', 'Important message', 'Notice', false) }}
+
+{# Custom icon #}
+{{ system.alert('warning', 'Warning message', 'Warning', true, '<svg>...</svg>') }}{% endverbatim %}</code></pre>
+                                </div>
+                            </div>
+                        </div>
+                        
+                        <div class="accordion-item">
+                            <h2 class="accordion-header">
+                                <button class="accordion-button collapsed" type="button" data-bs-toggle="collapse" data-bs-target="#usage2">
+                                    Toast Notifications
+                                </button>
+                            </h2>
+                            <div id="usage2" class="accordion-collapse collapse" data-bs-parent="#usageAccordion">
+                                <div class="accordion-body">
+                                    <pre class="bg-light p-3 rounded"><code>{% verbatim %}{# Basic toast #}
+{{ system.toast('success', 'Your message here') }}
+
+{# With title #}
+{{ system.toast('error', 'Error message', 'Error Title') }}
+
+{# Custom icon #}
+{{ system.toast('info', 'Info message', 'Info', '<svg>...</svg>') }}{% endverbatim %}</code></pre>
+                                </div>
+                            </div>
+                        </div>
+                        
+                        <div class="accordion-item">
+                            <h2 class="accordion-header">
+                                <button class="accordion-button collapsed" type="button" data-bs-toggle="collapse" data-bs-target="#usage3">
+                                    Status Badges
+                                </button>
+                            </h2>
+                            <div id="usage3" class="accordion-collapse collapse" data-bs-parent="#usageAccordion">
+                                <div class="accordion-body">
+                                    <pre class="bg-light p-3 rounded"><code>{% verbatim %}{# Default size #}
+{{ system.status('success', 'Active') }}
+
+{# Small badge #}
+{{ system.status('error', 'Failed', 'sm') }}
+
+{# Large badge #}
+{{ system.status('warning', 'Pending', 'lg') }}{% endverbatim %}</code></pre>
+                                </div>
+                            </div>
+                        </div>
+                        
+                        <div class="accordion-item">
+                            <h2 class="accordion-header">
+                                <button class="accordion-button collapsed" type="button" data-bs-toggle="collapse" data-bs-target="#usage4">
+                                    Progress Bars
+                                </button>
+                            </h2>
+                            <div id="usage4" class="accordion-collapse collapse" data-bs-parent="#usageAccordion">
+                                <div class="accordion-body">
+                                    <pre class="bg-light p-3 rounded"><code>{% verbatim %}{# With message #}
+{{ system.progress('success', 75, 'Upload progress') }}
+
+{# Different types #}
+{{ system.progress('info', 45, 'Processing') }}
+{{ system.progress('warning', 60, 'Reviewing') }}
+
+{# Different sizes #}
+{{ system.progress('success', 50, null, 'sm') }}
+{{ system.progress('info', 50, null, 'lg') }}{% endverbatim %}</code></pre>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+{% endblock %}
+
+{% block js %}
+<script>
+function showToast(type) {
+    const messages = {
+        success: { title: 'Success!', message: 'Your action was completed successfully.' },
+        error: { title: 'Error!', message: 'Something went wrong. Please try again.' },
+        warning: { title: 'Warning!', message: 'Please review your input before continuing.' },
+        info: { title: 'Information', message: 'Here is some useful information for you.' }
+    };
+    
+    const msg = messages[type];
+    const container = document.getElementById('toast-container');
+    
+    const toastHtml = `
+        <div class="system-toast system-toast-${type} bg-${type} text-white rounded-3 p-3 mb-2 shadow-sm" role="alert">
+            <div class="d-flex align-items-center gap-2">
+                <div class="system-toast-icon flex-shrink-0">
+                    ${getIcon(type)}
+                </div>
+                <div class="system-toast-content flex-grow-1">
+                    <div class="system-toast-title fw-semibold small">${msg.title}</div>
+                    <div class="system-toast-message small">${msg.message}</div>
+                </div>
+                <button type="button" class="system-toast-close btn-close btn-close-white ms-auto" onclick="this.parentElement.parentElement.remove()" aria-label="Close"></button>
+            </div>
+        </div>
+    `;
+    
+    container.insertAdjacentHTML('beforeend', toastHtml);
+    
+    setTimeout(() => {
+        const toast = container.lastElementChild;
+        if (toast) {
+            toast.style.opacity = '0';
+            toast.style.transform = 'translateX(100%)';
+            toast.style.transition = 'all 0.3s ease-out';
+            setTimeout(() => toast.remove(), 300);
+        }
+    }, 5000);
+}
+
+function getIcon(type) {
+    const icons = {
+        success: '<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M22 11.08V12a10 10 0 1 1-5.93-9.14"/><path d="M22 4L12 14.01l-3-3"/></svg>',
+        error: '<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"/><line x1="15" y1="9" x2="9" y2="15"/><line x1="9" y1="9" x2="15" y2="15"/></svg>',
+        warning: '<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M10.29 3.86L1.82 18a2 2 0 0 0 1.71 3h16.94a2 2 0 0 0 1.71-3L13.71 3.86a2 2 0 0 0-3.42 0z"/><line x1="12" y1="9" x2="12" y2="13"/><line x1="12" y1="17" x2="12.01" y2="17"/></svg>',
+        info: '<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"/><line x1="12" y1="16" x2="12" y2="12"/><line x1="12" y1="8" x2="12.01" y2="8"/></svg>'
+    };
+    return icons[type] || icons.info;
+}
+</script>
+{% endblock %}

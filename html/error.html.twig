@@ -1,0 +1,37 @@
+{% extends "layout_default.html.twig" %}
+
+{% block meta_title %}{{ 'Error'|trans }} {{ exception.getCode }}{% endblock %}
+
+{% block body_class %}error-page{% endblock %}
+
+{% block breadcrumb %}
+    <li class="active breadcrumb-item" aria-current="page">{{ exception.getCode }}</li>
+{% endblock %}
+
+{% block content %}
+    {% import 'partial_system_messages.html.twig' as system %}
+
+    <div class="row justify-content-center">
+        <div class="col-md-8 col-lg-6">
+            <div class="system-error-page">
+                {% if exception.getCode %}
+                    {{ system.error_page(
+                        exception.getCode,
+                        'Page Not Found'|trans,
+                        exception.getMessage,
+                        'Go back to home'|trans,
+                        '/'
+                    ) }}
+                {% else %}
+                    {{ system.error_page(
+                        '404',
+                        'Page Not Found'|trans,
+                        'Whoops! Unable to find the page you are looking for.'|trans,
+                        'Go back to home'|trans,
+                        '/'
+                    ) }}
+                {% endif %}
+            </div>
+        </div>
+    </div>
+{% endblock %}

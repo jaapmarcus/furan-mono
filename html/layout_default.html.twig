@@ -1,0 +1,970 @@
+{% set cart_currency = guest.cart_get_currency %}
+<!DOCTYPE html>
+<html lang="{{ guest.system_locale|replace({'_': '-'}) }}"{% if guest.system_locale in ['ar_EG', 'ar_SA', 'he_IL'] %} {{ 'dir="rtl"'| raw}}{% endif %} data-bs-theme="{{ settings.theme|default('light') }}"{% if settings.theme_color_enabled %} data-bs-theme-primary="{% if settings.theme_color == 1 %}primary{% elseif settings.theme_color == 2 %}purple{% elseif settings.theme_color == 3 %}pink{% elseif settings.theme_color == 4 %}red{% elseif settings.theme_color == 5 %}orange{% elseif settings.theme_color == 6 %}yellow{% elseif settings.theme_color == 7 %}green{% elseif settings.theme_color == 8 %}teal{% else %}indigo{% endif %}"{% endif %}>
+<head>
+    <meta charset="utf-8">
+    <title>{{ settings.meta_title_prefix }} {% block meta_title %}{% endblock %} {{ settings.meta_title_suffix }}</title>
+
+    <meta property="bb:url" content="{{ constant('SYSTEM_URL') }}">
+    <meta property="bb:client_area" content="{{ '/'|url }}">
+    <meta name="csrf-token" content="{{ CSRFToken }}">
+
+    <meta name="description" content="{% block meta_description %}{{ settings.meta_description }}{% endblock %}">
+    <meta name="keywords" content="{{ settings.meta_keywords }}">
+    <meta name="robots" content="{{ settings.meta_robots }}">
+    <meta name="author" content="{{ settings.meta_author }}">
+    <meta name="generator" content="FOSSBilling">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+
+    {% block opengraph %}{% endblock %}
+    <link href="{% if guest.system_locale in ['ar_EG', 'ar_SA', 'he_IL'] %}{{ 'css/tabler.rtl.min.css' | asset_url }}{% else %}{{ 'css/tabler.min.css' | asset_url }}{% endif %}" rel="stylesheet"/>
+    <link href="{% if guest.system_locale in ['ar_EG', 'ar_SA', 'he_IL'] %}{{ 'css/tabler-flags.rtl.min.css' | asset_url }}{% else %}{{ 'css/tabler-flags.min.css' | asset_url }}{% endif %}" rel="stylesheet"/>
+    <link href="{% if guest.system_locale in ['ar_EG', 'ar_SA', 'he_IL'] %}{{ 'css/tabler-payments.rtl.min.css' | asset_url }}{% else %}{{ 'css/tabler-payments.min.css' | asset_url }}{% endif %}" rel="stylesheet"/>
+    <link href="{% if guest.system_locale in ['ar_EG', 'ar_SA', 'he_IL'] %}{{ 'css/tabler-themes.rtl.min.css' | asset_url }}{% else %}{{ 'css/tabler-themes.min.css' | asset_url }}{% endif %}" rel="stylesheet"/>
+    <link href="{% if guest.system_locale in ['ar_EG', 'ar_SA', 'he_IL'] %}{{ 'css/tabler-vendors.rtl.min.css' | asset_url }}{% else %}{{ 'css/tabler-vendors.min.css' | asset_url }}{% endif %}" rel="stylesheet"/>
+    <link href="{{ 'css/tide.css' | asset_url }}" rel="stylesheet"/>
+    <link href="{{ 'css/system-messages.css' | asset_url }}" rel="stylesheet"/>
+    <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&display=swap" rel="stylesheet"/>
+    <link href="{{ 'css/inter.css' | asset_url }}" rel="stylesheet"/>
+    {% include 'custom/head.extra.twig' ignore missing %}
+
+    <link rel="shortcut icon" href="{{ guest.system_company.favicon_url }}">
+
+    {{ 'js/fossbilling.js' | public_asset_url | script_tag }}
+    {{ 'js/api.js' | public_asset_url | script_tag }}
+    <script src="{{ 'js/atrix.js' | asset_url }}"></script>
+    {% block head %}{% endblock %}
+    {% block js %}{% endblock %}
+
+    {% if settings.inject_head %} 
+        {{ settings.inject_head | raw }} 
+    {% endif %}
+</head>
+
+<body class="{% block body_class %}{% endblock %}">
+{% block body %}
+{% if not client %}
+    <script>
+        document.addEventListener("DOMContentLoaded", function () {
+            const currentPath = window.location.pathname;
+            if (currentPath === '/' || currentPath === '' || currentPath.startsWith('/dashboard')) {
+                window.location.href = '{{ "/order"|url }}';
+            }
+        });
+    </script>
+{% endif %}
+
+{% if client %}
+    {% set profile = client.profile_get %}
+{% endif %}
+{% set company = guest.system_company %}
+
+{% if settings.theme == 'dark' %}
+    {% set logo_url =  company.logo_url_dark %}
+{% else %}
+    {% set logo_url =  company.logo_url %}
+{% endif %}
+<div class="page">
+
+      {# Newtheme sidebar - always visible #}
+      {% if true %}
+      <aside class="newtheme-sidebar" id="clientSidebar">
+          <div class="sidebar-overlay" onclick="document.getElementById('clientSidebar').classList.remove('open')"></div>
+          <div class="sidebar-logo">
+              {% if settings.login_page_show_logo %}
+              <img src="{{ settings.login_page_logo_url|default('https://dash.webfuran.com/white_logo.svg') }}" alt="{{ company.name }}" class="sidebar-logo-img">
+              {% elseif logo_url and settings.show_company_logo %}
+              <img src="{{ logo_url }}" alt="{{ company.name }}" class="sidebar-logo-img">
+              {% else %}
+              <svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 2L2 7l10 5 10-5-10-5z"/><path d="M2 17l10 5 10-5"/><path d="M2 12l10 5 10-5"/></svg>
+              <span>{{ company.name }}</span>
+              {% endif %}
+              <button type="button" class="sidebar-close" onclick="document.getElementById('clientSidebar').classList.remove('open')"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M18 6L6 18M6 6l12 12"/></svg></button>
+          </div>
+          <nav class="sidebar-menu">
+              {% if not client %}
+              <div class="sidebar-guest-overlay">
+                  <div class="sidebar-overlay-content">
+                      <p>Please login to access your account</p>
+                      <a href="{{ 'login'|url }}" class="sidebar-login-btn">Login</a>
+                  </div>
+              </div>
+              {% endif %}
+              <a href="{{ ''|url }}" class="menu-item{% if request_path == '' %} active{% endif %}{% if not client %} disabled{% endif %}">
+                  <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="3" width="7" height="7" rx="1"/><rect x="14" y="3" width="7" height="7" rx="1"/><rect x="3" y="14" width="7" height="7" rx="1"/><rect x="14" y="14" width="7" height="7" rx="1"/></svg>
+                  <span>Dashboard</span>
+              </a>
+              <a href="{{ '/order/service'|url }}?category=hosting-product" class="menu-item{% if request.category == 'hosting-product' %} active{% endif %}{% if not client %} disabled{% endif %}">
+                  <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 4l-8 4 8 4 8-4-8-4"/><path d="M4 12l8 4 8-4"/><path d="M4 16l8 4 8-4"/></svg>
+                  <span>Hosting</span>
+              </a>
+              <a href="{{ '/order/service'|url }}?category=domain-product" class="menu-item{% if request.category == 'domain-product' %} active{% endif %}{% if not client %} disabled{% endif %}">
+                  <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"/><path d="M2 12h20"/></svg>
+                  <span>Domain</span>
+              </a>
+              <a href="{{ '/order/service'|url }}?category=vps-product" class="menu-item{% if request.category == 'vps-product' %} active{% endif %}{% if not client %} disabled{% endif %}">
+                  <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="2" y="2" width="20" height="8" rx="2"/><rect x="2" y="14" width="20" height="8" rx="2"/></svg>
+                  <span>VPS</span>
+              </a>
+              <a href="{{ '/order/service'|url }}?category=email-product" class="menu-item{% if request.category == 'email-product' %} active{% endif %}{% if not client %} disabled{% endif %}">
+                  <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 4h16c1.1 0 2 .9 2 2v12c0 1.1-.9 2-2 2H4c-1.1 0-2-.9-2-2V6c0-1.1.9-2 2-2z"/><path d="M22 6l-10 7L2 6"/></svg>
+                  <span>Email</span>
+              </a>
+              <a href="{{ '/order/service'|url }}" class="menu-item{% if request_path == 'order/service' and not request.category %} active{% endif %}{% if not client %} disabled{% endif %}">
+                  <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M14 3v4a1 1 0 0 0 1 1h4"/><path d="M17 21H7a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h7l5 5v11a2 2 0 0 1-2 2"/></svg>
+                  <span>All Contracts</span>
+              </a>
+              <a href="{{ '/invoice'|url }}" class="menu-item{% if request_path == 'invoice' %} active{% endif %}{% if not client %} disabled{% endif %}">
+                  <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="1" y="4" width="22" height="16" rx="2"/><path d="M1 10h22"/></svg>
+                  <span>Invoice</span>
+                  {% if client %}
+                  {% set unpaid = client.invoice_get_list({ "status": "unpaid" }).total %}
+                  {% if unpaid > 0 %}<span class="badge">{{ unpaid }}</span>{% endif %}
+                  {% endif %}
+              </a>
+           </nav>
+           <a href="{{ '/order'|url }}" class="sidebar-new-order sidebar-menu-item">
+               <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 5v14M5 12h14"/></svg>
+               <span>New Order</span>
+           </a>
+           {% if guest.extension_is_on({"mod":"affiliate"}) %}
+           <div class="sidebar-promo">
+              <a href="{{ '/affiliate'|url }}" class="sidebar-promo-link">
+                  <div class="promo-icon">
+                      <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M22 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/></svg>
+                  </div>
+                  <div class="promo-text">
+                      <span class="promo-title">Refer & Earn</span>
+                      <span class="promo-sub">Up to $400</span>
+                  </div>
+                  <svg class="promo-arrow" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M9 18l6-6-6-6"/></svg>
+              </a>
+          </div>
+          {% endif %}
+          <div class="sidebar-bottom">
+              <a href="{{ settings.community_url|default('https://webfuran.com/community') }}" target="_blank" rel="noopener" class="menu-item">
+                  <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M23 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/></svg>
+                  <span>Community</span>
+              </a>
+              <a href="{{ 'support'|url }}" class="menu-item">
+                  <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/></svg>
+                  <span>Support</span>
+              </a>
+          </div>
+      </aside>
+      <div class="newtheme-main">
+      <header class="newtheme-topbar">
+          <button type="button" class="hamburger" onclick="document.getElementById('clientSidebar').classList.toggle('open'); document.querySelector('.sidebar-overlay').style.display='block'">
+              <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 12h18M3 6h18M3 18h18"/></svg>
+          </button>
+          <div class="topbar-title">
+              <h1>{% block page_header %}{% endblock %}</h1>
+              {% if request_path == '' and client %}<p>Welcome back, {{ profile.first_name }} - here's your overview.</p>{% endif %}
+          </div>
+          <div class="topbar-actions">
+              <div class="newtheme-search" id="topSearchWrap">
+                  <div class="newtheme-search-bar">
+                      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="8"/><path d="M21 21l-4.35-4.35"/></svg>
+                      <input type="search" id="topSearchInput" placeholder="Search services, invoices..." autocomplete="off">
+                      <span class="newtheme-search-kbd">⌘K</span>
+                  </div>
+                  <div class="newtheme-search-results" id="searchResults"></div>
+              </div>
+              <a href="{{ '/order'|url }}" class="newtheme-btn-new-order"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><path d="M12 5v14M5 12h14"/></svg>New Order</a>
+              {% if client %}
+              <div class="newtheme-icon-btn" id="notifMenuWrap">
+                  <button type="button" id="notifTriggerBtn" aria-label="Notifications" style="border:none;background:none;cursor:pointer;">
+                      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M18 8A6 6 0 0 0 6 8c0 7-3 9-3 9h18s-3-2-3-9"/><path d="M13.73 21a2 2 0 0 1-3.46 0"/></svg>
+                  </button>
+                  <span class="newtheme-notif-dot" id="notifDot" style="display:none"></span>
+                  {% set reply_tickets = client.support_ticket_get_list({ "status": "on_hold", "per_page": 2 }) %}
+                  {% set news_posts = guest.news_get_list({ "per_page": 2 }) %}
+                  {% set emails = client.email_get_list({ "per_page": 2 }) %}
+                  <div class="newtheme-notif-menu">
+                      <div class="notif-header">
+                          <span>Notifications</span>
+                          <button type="button" class="mark-read-btn" onclick="markAllRead()">Mark all read</button>
+                      </div>
+                      {% set has_notifs = false %}
+                      {% if reply_tickets.total > 0 %}
+                          {% set has_notifs = true %}
+                          <div class="notif-section">
+                              <div class="notif-section-title">
+                                  <span>Support Tickets</span>
+                                  <a href="{{ 'support'|url }}" class="view-all-link">View all</a>
+                              </div>
+                              {% for ticket in reply_tickets.list %}
+                                  <a href="{{ 'support/ticket'|url }}/{{ ticket.id }}" class="notif-item" data-id="ticket-{{ ticket.id }}">
+                                      <div class="notif-title">Ticket #{{ ticket.id }} - {{ ticket.subject }}</div>
+                                      <div class="notif-time">{{ ticket.updated_at|timeago }} ago</div>
+                                  </a>
+                              {% endfor %}
+                          </div>
+                      {% endif %}
+                      {% if news_posts.list|length > 0 %}
+                          {% set has_notifs = true %}
+                          <div class="notif-section">
+                              <div class="notif-section-title">
+                                  <span>Announcements</span>
+                                  <a href="{{ '/news'|url }}" class="view-all-link">View all</a>
+                              </div>
+                              {% for post in news_posts.list %}
+                                  <a href="{{ '/news'|url }}/{{ post.slug }}" class="notif-item" data-id="news-{{ post.id }}" target="_blank">
+                                      <div class="notif-title">{{ post.title }}</div>
+                                      <div class="notif-time">{{ post.created_at|timeago }} ago</div>
+                                  </a>
+                              {% endfor %}
+                          </div>
+                      {% endif %}
+                      {% if emails.list|length > 0 %}
+                          {% set has_notifs = true %}
+                          <div class="notif-section">
+                              <div class="notif-section-title">
+                                  <span>Emails</span>
+                                  <a href="{{ '/email'|url }}" class="view-all-link">View all</a>
+                              </div>
+                                  {% for email in emails.list %}
+                                      <a href="{{ '/email'|url }}" class="notif-item" data-id="email-{{ email.id }}">
+                                          <div class="notif-title">{{ email.subject }}</div>
+                                          <div class="notif-time">{{ email.created_at|timeago }} ago</div>
+                                      </a>
+                                  {% endfor %}
+                          </div>
+                      {% endif %}
+                      {% if not has_notifs %}
+                          <div class="notif-empty">No new notifications</div>
+                      {% endif %}
+                  </div>
+              </div>
+              {% endif %}
+              {% if client %}
+              <div class="profile-menu-wrap" id="profileMenuWrap">
+                  <button type="button" class="newtheme-profile-trigger" id="profileTriggerBtn">{{ profile.first_name|slice(0, 2)|upper }}</button>
+                  <div class="profile-menu">
+                      <a href="{{ 'client/profile'|url }}" class="profile-item"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="8" r="4"/><path d="M6 20v-2a4 4 0 0 1 4-4h4a4 4 0 0 1 4 4v2"/></svg>Profile</a>
+                      <a href="{{ '/client/balance'|url }}" class="profile-item"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="1" y="4" width="22" height="16" rx="2"/><path d="M1 10h22"/></svg>Wallet <span class="wallet-bal">{{ (profile.balance * cart_currency.conversion_rate)|format_currency(cart_currency.code) }}</span></a>
+                      <a href="{{ 'client/logout'|url }}" class="profile-item logout"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"/><path d="M16 17l5-5-5-5"/><path d="M21 12H9"/></svg>Logout</a>
+                  </div>
+              </div>
+              {% else %}
+              <div class="guest-auth-buttons">
+                  <a href="{{ 'login'|url }}" class="newtheme-btn newtheme-btn-ghost">Login</a>
+                  <a href="{{ 'signup'|url }}" class="newtheme-btn newtheme-btn-primary">Register</a>
+              </div>
+              {% endif %}
+          </div>
+      </header>
+      {% endif %}
+
+      {% if settings.announcement_bar_enabled %}
+      <header class="navbar navbar-expand-md d-print-none bg-{% if settings.announcement_bar_color == 1 %}primary{% elseif settings.announcement_bar_color == 2 %}purple{% elseif settings.announcement_bar_color == 3 %}red{% elseif settings.announcement_bar_color == 4 %}orange{% elseif settings.announcement_bar_color == 5 %}yellow{% else %}green{% endif %} text-primary-fg border-bottom-0">
+        <div class="container-xl ml-3">
+          <strong>{{ settings.announcement_bar_text }}</strong>
+        </div>
+      </header>
+      {% endif %}
+      {% if not client %}
+      <header class="navbar navbar-expand-md navbar-light d-print-none{% if settings.announcement_bar_enabled %} border-top-0{% endif %}" style="display: none;">
+        <div class="container-xl">
+          <button class="navbar-toggler me-2" type="button" data-bs-toggle="collapse" data-bs-target="#navbar-menu" aria-controls="navbar-menu" aria-expanded="false" aria-label="Toggle navigation">
+            <span class="navbar-toggler-icon"></span>
+          </button>
+          <div class="navbar-brand p-0 me-auto">
+            {% if logo_url and settings.show_company_logo %}
+            <a class="navbar-brand" href="{{ '/'|url }}">
+              <img id="company-logo" src="{{ settings.theme == 'dark' ? company.logo_url_dark : company.logo_url }}" data-logo-light="{{ company.logo_url }}" data-logo-dark="{{ company.logo_url_dark }}" alt="{{ company.name }}" title="{{ company.name }}" class="navbar-brand-image responsive-logo">
+            </a>
+            {% else %}
+            <a class="navbar-brand" href="{{ '/'|url }}">
+              <span>{{ company.name }}</span>
+            </a>
+            {% endif %}
+          </div>
+          <div class="navbar-nav flex-row ms-auto order-md-last">
+            <div class="nav-item d-md-flex me-1 me-sm-2 me-md-3">
+              <div class="btn-list d-flex align-items-center gap-2">
+                {% set languages = guest.extension_languages(true) %}
+                {% if languages|length > 1 %}
+                {% set currentLang = guest.system_locale %}
+                {% set countryCode = currentLang | slice(3, 2) %}
+                <div class="dropdown small-dropdown">
+                    <a href="#" class="btn dropdown-toggle" data-bs-toggle="dropdown" aria-label="Language">
+                    <span class="flag flag-country-{{ countryCode | lower }}"></span>
+                      <span class="ms-2 d-none d-sm-inline">
+                      {% for lang in languages %}
+                        {% if lang.locale == currentLang %}
+                          {% set parts = lang.title|split(' (') %}
+                          {{ parts|length > 1 ? parts|slice(0, -1)|join(' (') : lang.title }}
+                        {% endif %}
+                      {% endfor %}
+                      </span>
+                    </a>
+                    <div class="dropdown-menu dropdown-menu-end language-selector">
+                        {% for lang in languages %}
+                        {% set countryCode = lang.locale | slice(3, 2) %}
+                        {% if lang != currentLang %}
+                        <a href="javascript:;" class="dropdown-item language_selector" data-lang="{{ lang.locale }}"><span class="flag flag-country-{{ countryCode | lower }}"></span>{% set parts = lang.title|split(' (') %}{{ parts|length > 1 ? parts|slice(0, -1)|join(' (') : lang.title }}</a>
+                        {% endif %}
+                        {% endfor %}
+                    </div>
+                </div>
+                {% endif %}
+                {% set orders = client.order_get_list({"per_page":10, "page":request.page, "hide_addons":1}) %}
+                {% if not orders.list %}
+                    {% set currencies = guest.currency_get_pairs %}
+                    {% if currencies|length > 1 %}
+                    <div class="dropdown small-dropdown">
+                        <select id="currency" name="currency" class="currency_selector form-select nav-control w-auto">
+                            {% set selected = guest.cart_get_currency.code %}
+                            {% for code,title in currencies %}
+                            <option value="{{ code }}" class="currency_{{ code }}"{% if code == selected %} selected="selected"{% endif %}>{{ code }}</option>
+                            {% endfor %}
+                        </select>
+                    </div>
+                    {% endif %}
+                {% endif %}
+                {% if not client %}
+                <div class="d-none d-md-inline-flex gap-2">
+                    <a href="{{ 'login'|url }}" class="btn btn-primary">
+                      <svg xmlns="http://www.w3.org/2000/svg" class="icon" width="24" height="24" viewBox="0 0 24 24" stroke-width="2" stroke="currentColor" fill="none" stroke-linecap="round" stroke-linejoin="round">
+                        <path stroke="none" d="M0 0h24v24H0z" fill="none"></path>
+                        <path d="M14 8v-2a2 2 0 0 0 -2 -2h-7a2 2 0 0 0 -2 2v12a2 2 0 0 0 2 2h7a2 2 0 0 0 2 -2v-2"></path>
+                        <path d="M20 12h-13l3 -3m0 6l-3 -3"></path>
+                      </svg>
+                      {{ 'Login'|trans }}
+                    </a>
+                    <a href="{{ 'signup'|url }}" class="btn btn-secondary">
+                      <svg xmlns="http://www.w3.org/2000/svg" class="icon" width="24" height="24" viewBox="0 0 24 24" stroke-width="2" stroke="currentColor" fill="none" stroke-linecap="round" stroke-linejoin="round">
+                        <path stroke="none" d="M0 0h24v24H0z" fill="none"></path>
+                        <path d="M8 7a4 4 0 1 0 8 0a4 4 0 0 0 -8 0"></path>
+                        <path d="M16 19h6"></path>
+                        <path d="M19 16v6"></path>
+                        <path d="M6 21v-2a4 4 0 0 1 4 -4h4"></path>
+                      </svg>
+                      {{ 'Register'|trans }}
+                    </a>
+                </div>
+                {% endif %}
+              </div>
+            </div>
+            <div class="d-flex me-1 me-sm-2 me-md-3 gap-1 gap-sm-2">
+              <a href="?theme=dark" class="nav-link px-0 hide-theme-dark js-theme-toggler" title="Enable dark mode" data-bs-toggle="tooltip" data-bs-placement="bottom">
+                  <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="icon icon-1">
+                    <path d="M12 3c.132 0 .263 0 .393 0a7.5 7.5 0 0 0 7.92 12.446a9 9 0 1 1 -8.313 -12.454z" />
+                  </svg>
+              </a>
+              <a href="?theme=light" class="nav-link px-0 hide-theme-light js-theme-toggler" title="Enable light mode" data-bs-toggle="tooltip" data-bs-placement="bottom">
+                  <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="icon icon-1">
+                    <path d="M12 12m-4 0a4 4 0 1 0 8 0a4 4 0 1 0 -8 0" />
+                    <path d="M3 12h1m8 -9v1m8 8h1m-9 8v1m-6.4 -15.4l.7 .7m12.1 -.7l-.7 .7m0 11.4l.7 .7m-12.1 -.7l-.7 .7" />
+                  </svg>
+              </a>
+            </div>
+            {% if settings.top_menu_signout %}
+            {% if client %}
+            <div class="nav-item dropdown" id="profileDropdownWrap">
+              <a href="#" class="nav-link d-flex lh-1 text-reset p-0" onclick="document.getElementById('profileDropdownWrap').querySelector('.dropdown-menu').style.display = document.getElementById('profileDropdownWrap').querySelector('.dropdown-menu').style.display === 'none' ? 'block' : 'none'; event.stopPropagation();">
+                <span class="avatar bg-green-lt">{{ profile.first_name|slice(0, 2)|upper }}</span>
+                <div class="d-none d-xl-block ps-2">
+                  {% if profile.company %}
+                      <div>{{ profile.first_name }} {{ profile.last_name }}</div>
+                      <div class="mt-1 small text-secondary">({{ profile.company }})</div>
+                  {% else %}
+                      <div>{{ profile.first_name }} {{ profile.last_name }}</div>
+                      {% if settings.sidebar_balance_enabled and client %}
+                        <div class="mt-1 small text-secondary">{{ (profile.balance * cart_currency.conversion_rate)|format_currency(cart_currency.code) }}</div>
+                      {% endif %}
+                  {% endif %}
+                </div>
+              </a>
+              <div class="dropdown-menu dropdown-menu-end dropdown-menu-arrow" style="display:none;">
+                <a href="{{ 'client/profile'|url }}" class="dropdown-item">{{ 'Profile'|trans }}</a>
+                <a href="{{ '/client/balance'|url }}" class="dropdown-item">{{ 'Wallet'|trans }}</a>
+                <a href="{{ '/email'|url }}" class="dropdown-item">{{ 'Emails'|trans }}</a>
+                <a href="{{ 'client/logout'|url }}" class="dropdown-item">{{ 'Sign out'|trans }}</a>
+              </div>
+            </div>
+            {% endif %}
+            {% endif %}
+          </div>
+        </div>
+      </header>
+      {% endif %}
+      {% if not client %}
+      <header class="navbar-expand-md" style="display: none;">
+        <div class="collapse navbar-collapse" id="navbar-menu">
+          <div class="navbar">
+            <div class="container-xl">
+              <div class="row flex-column flex-md-row flex-fill align-items-center">
+                <div class="col">
+                  <ul class="navbar-nav">
+                    {% if settings.top_menu_dashboard %}
+                    <li class="nav-item{% if request_path == '' %} active{% endif %}">
+                      <a class="nav-link" href="{{ ''|url }}">
+                        {% if client %}
+                        <span class="nav-link-icon d-md-none d-lg-inline-block">
+                          <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="icon"><path stroke="none" d="M0 0h24v24H0z" fill="none"/><path d="M5 4h4a1 1 0 0 1 1 1v6a1 1 0 0 1 -1 1h-4a1 1 0 0 1 -1 -1v-6a1 1 0 0 1 1 -1" /><path d="M5 16h4a1 1 0 0 1 1 1v2a1 1 0 0 1 -1 1h-4a1 1 0 0 1 -1 -1v-2a1 1 0 0 1 1 -1" /><path d="M15 12h4a1 1 0 0 1 1 1v6a1 1 0 0 1 -1 1h-4a1 1 0 0 1 -1 -1v-6a1 1 0 0 1 1 -1" /><path d="M15 4h4a1 1 0 0 1 1 1v2a1 1 0 0 1 -1 1h-4a1 1 0 0 1 -1 -1v-2a1 1 0 0 1 1 -1" /></svg>
+                        </span>
+                        <span class="nav-link-title"> {{ 'Dashboard'|trans }} </span>
+                        {% else %}
+                        <span class="nav-link-icon d-md-none d-lg-inline-block">
+                          <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="icon"><path stroke="none" d="M0 0h24v24H0z" fill="none"/><path d="M5 12l-2 0l9 -9l9 9l-2 0" /><path d="M5 12v7a2 2 0 0 0 2 2h10a2 2 0 0 0 2 -2v-7" /><path d="M9 21v-6a2 2 0 0 1 2 -2h2a2 2 0 0 1 2 2v6" /></svg>
+                        </span>
+                        <span class="nav-link-title"> {{ 'Home'|trans }} </span>
+                        {% endif %}
+                      </a>
+                    </li>
+                    {% endif %}
+                    
+                    {% if settings.top_menu_order %}
+                    <li class="nav-item{% if request_path == 'order' or request_path starts with 'orderbutton' %} active{% endif %}">
+                      <a class="nav-link" href="{{ '/order'|url }}">
+                        <span class="nav-link-icon d-md-none d-lg-inline-block">
+                          <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="icon"><path stroke="none" d="M0 0h24v24H0z" fill="none"/><path d="M4 19a2 2 0 1 0 4 0a2 2 0 1 0 -4 0" /><path d="M15 19a2 2 0 1 0 4 0a2 2 0 1 0 -4 0" /><path d="M17 17h-11v-14h-2" /><path d="M6 5l14 1l-1 7h-13" /></svg>
+                        </span>
+                        <span class="nav-link-title"> {{ 'Order'|trans }} </span>
+                      </a>
+                    </li>
+                    {% endif %}
+
+                    {% if client %}
+                    <li class="nav-item{% if request_path starts with 'order/service' %} active{% endif %}">
+                      <a class="nav-link" href="{{ '/order/service'|url }}">
+                        <span class="nav-link-icon d-md-none d-lg-inline-block">
+                          <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="icon"><path stroke="none" d="M0 0h24v24H0z" fill="none"/><path d="M12 4l-8 4l8 4l8 -4l-8 -4" /><path d="M4 12l8 4l8 -4" /><path d="M4 16l8 4l8 -4" /></svg>
+                        </span>
+                        <span class="nav-link-title"> {{ 'Services'|trans }} </span>
+                      </a>
+                    </li>
+                    {% endif %}
+                    
+                    {% if client %}
+                    <li class="nav-item{% if request_path starts with 'invoice' %} active{% endif %}">
+                      <a class="nav-link" href="{{ '/invoice'|url }}">
+                        <span class="nav-link-icon d-md-none d-lg-inline-block">
+                          <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="icon"><path stroke="none" d="M0 0h24v24H0z" fill="none"/><path d="M14 3v4a1 1 0 0 0 1 1h4" /><path d="M17 21h-10a2 2 0 0 1 -2 -2v-14a2 2 0 0 1 2 -2h7l5 5v11a2 2 0 0 1 -2 2" /><path d="M9 7l1 0" /><path d="M9 13l6 0" /><path d="M13 17l2 0" /></svg>
+                        </span>
+                        <span class="nav-link-title"> {{ 'Invoices'|trans }} </span>
+                      </a>
+                    </li>
+                    {% endif %}
+
+                    {% if client %}
+                    <li class="nav-item{% if
+                        request_path starts with 'support'
+                        and not (request_path starts with 'support/contact-us')
+                        and not (request_path starts with 'support/kb')
+                    %}
+                     active{% endif %}">
+                      <a class="nav-link" href="{{ '/support'|url }}">
+                        <span class="nav-link-icon d-md-none d-lg-inline-block">
+                          <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="icon"><path stroke="none" d="M0 0h24v24H0z" fill="none"/><path d="M8 12a4 4 0 1 0 8 0a4 4 0 1 0 -8 0" /><path d="M3 12a9 9 0 1 0 18 0a9 9 0 1 0 -18 0" /><path d="M15 15l3.35 3.35" /><path d="M9 15l-3.35 3.35" /><path d="M5.65 5.65l3.35 3.35" /><path d="M18.35 5.65l-3.35 3.35" /></svg>
+                        </span>
+                        <span class="nav-link-title"> {{ 'Support'|trans }} </span>
+                      </a>
+                    </li>
+                    {% endif %}
+
+                    {% if guest.extension_is_on({"mod":"news"}) %}
+                    <li class="nav-item{% if request_path starts with 'news' %} active{% endif %}">
+                      <a class="nav-link" href="{{ '/news'|url }}">
+                        <span class="nav-link-icon d-md-none d-lg-inline-block">
+                          <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="icon"><path stroke="none" d="M0 0h24v24H0z" fill="none"/><path d="M16 6h3a1 1 0 0 1 1 1v11a2 2 0 0 1 -4 0v-13a1 1 0 0 0 -1 -1h-10a1 1 0 0 0 -1 1v12a3 3 0 0 0 3 3h11" /><path d="M8 8l4 0" /><path d="M8 12l4 0" /><path d="M8 16l4 0" /></svg>
+                        </span>
+                        <span class="nav-link-title"> {{ 'News'|trans }} </span>
+                      </a>
+                    </li>
+                    {% endif %}
+                    
+                    {% if guest.support_kb_enabled() %}
+                    <li class="nav-item{% if request_path starts with 'support/kb' %} active{% endif %}">
+                      <a class="nav-link" href="{{ 'support/kb'|url }}">
+                        <span class="nav-link-icon d-md-none d-lg-inline-block"
+                          >
+                          <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="icon"><path stroke="none" d="M0 0h24v24H0z" fill="none"/><path d="M3 19a9 9 0 0 1 9 0a9 9 0 0 1 9 0" /><path d="M3 6a9 9 0 0 1 9 0a9 9 0 0 1 9 0" /><path d="M3 6l0 13" /><path d="M12 6l0 13" /><path d="M21 6l0 13" /></svg>
+                         </span>
+                        <span class="nav-link-title"> {{ 'Knowledge Base'|trans }} </span>
+                      </a>
+                    </li>
+                    {% endif %}
+
+                    {% if guest.extension_is_on({ "mod": "whois" }) %}
+                    <li class="nav-item{% if request_path starts with 'whois' %} active{% endif %}">
+                      <a class="nav-link" href="{{ '/whois'|url }}">
+                        <span class="nav-link-icon d-md-none d-lg-inline-block">
+                          <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="icon"><path stroke="none" d="M0 0h24v24H0z" fill="none"/><path d="M3 10a7 7 0 1 0 14 0a7 7 0 1 0 -14 0" /><path d="M21 21l-6 -6" /></svg>
+                        </span>
+                        <span class="nav-link-title"> {{ 'Domain Lookup'|trans }} </span>
+                      </a>
+                    </li>
+                    {% endif %}
+
+                    <li class="nav-item{% if request_path starts with 'support/contact-us' %} active{% endif %}">
+                      <a class="nav-link" href="{{ '/support/contact-us'|url }}">
+                        <span class="nav-link-icon d-md-none d-lg-inline-block">
+                          <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="icon"><path stroke="none" d="M0 0h24v24H0z" fill="none"/><path d="M8 9h8" /><path d="M8 13h6" /><path d="M18 4a3 3 0 0 1 3 3v8a3 3 0 0 1 -3 3h-5l-5 3v-3h-2a3 3 0 0 1 -3 -3v-8a3 3 0 0 1 3 -3h12" /></svg>
+                        </span>
+                        <span class="nav-link-title"> {{ 'Contact us'|trans }} </span>
+                      </a>
+                    </li>
+
+                  </ul>
+                </div>
+                {% if not client %}
+                <div class="col col-md-auto">
+                  <ul class="navbar-nav">
+                    <li class="nav-item dropdown">
+                      <a class="nav-link dropdown-toggle" href="#profile" data-bs-toggle="dropdown" data-bs-auto-close="outside" role="button" aria-expanded="false"
+                      >
+                        <span class="nav-link-icon d-md-none d-lg-inline-block">
+                          <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="icon"><path stroke="none" d="M0 0h24v24H0z" fill="none"/><path d="M8 7a4 4 0 1 0 8 0a4 4 0 0 0 -8 0" /><path d="M6 21v-2a4 4 0 0 1 4 -4h4a4 4 0 0 1 4 4v2" /></svg>
+                        </span>
+                        <span class="nav-link-title">{{ 'Profile'|trans }}</span>
+                      </a>
+                      <div class="dropdown-menu dropdown-menu-end">
+                        <a class="dropdown-item" href="{{ '/login'|url }}">{{ 'Login'|trans }}</a>
+                        <a class="dropdown-item" href="{{ '/signup'|url }}">{{ 'Register'|trans }}</a>
+                      </div>
+                    </li>
+                  </ul>
+                </div>
+                {% endif %}
+              </div>
+            </div>
+          </div>
+</div>
+      </header>
+      {% endif %}
+      <div class="page-wrapper">
+        {% if settings.show_breadcrumb and request_path != '' %}
+        <div class="page-header d-print-none" aria-label="Page header">
+          <div class="container-xl">
+            <div class="row g-2 align-items-center">
+              <div class="col">
+                {% block breadcrumbs %}
+                <ol class="breadcrumb" aria-label="{{ 'breadcrumb'|trans }}">
+                  <li class="breadcrumb-item"><a href="{{ '/'|url }}">{{ 'Home'|trans }}</a></li>
+                    {% block breadcrumb %}
+                    <li class="breadcrumb-item active" aria-current="page"><a href="#">{{ 'Dashboard'|trans }}</a></li>
+                    {% endblock %}
+                </ol>
+                {% endblock %}
+              </div>
+            </div>
+          </div>
+        </div>
+        {% endif %}
+
+        <div class="page-body{% if true %} main-content{% endif %}">
+          <div class="container-xl">
+            {% block content_before %}{% endblock %}
+
+            {% block content %}{% endblock %}
+
+            {{ include('partial_message.html.twig') }}
+
+            {% block content_after %}{% endblock %}
+            <div id="push"></div>
+          </div>
+        </div>
+        </div>{# end newtheme-main #}
+        
+        {% if settings.footer_enabled %}
+        <footer class="footer footer-transparent d-print-none">
+          <div class="container-xl">
+            <div class="row text-center align-items-center flex-row-reverse">
+              <div class="col-lg-auto ms-lg-auto">
+                <ul class="list-inline list-inline-dots mb-0">
+                  {% if settings.footer_link_1_enabled %}
+                  <li class="list-inline-item">
+                      {% if 'http://' in settings.footer_link_1_page or  'https://' in settings.footer_link_1_page %}
+                          <a href="{{ settings.footer_link_1_page }}" class="link-secondary">{{ settings.footer_link_1_title }}</a>
+                      {% else %}
+                          <a href="{{ settings.footer_link_1_page |url }}" class="link-secondary">{{ settings.footer_link_1_title }}</a>
+                      {% endif %}
+                  </li>
+                  {% endif %}
+                  {% if settings.footer_link_2_enabled %}
+                  <li class="list-inline-item">
+                      {% if 'http://' in settings.footer_link_2_page or  'https://' in settings.footer_link_2_page %}
+                          <a href="{{ settings.footer_link_2_page }}" class="link-secondary">{{ settings.footer_link_2_title }}</a>
+                      {% else %}
+                          <a href="{{ settings.footer_link_2_page |url }}" class="link-secondary">{{ settings.footer_link_2_title }}</a>
+                      {% endif %}
+                  </li>
+                  {% endif %}
+                  {% if settings.footer_link_3_enabled %}
+                  <li class="list-inline-item">
+                      {% if 'http://' in settings.footer_link_3_page or  'https://' in settings.footer_link_3_page %}
+                          <a href="{{ settings.footer_link_3_page }}" class="link-secondary">{{ settings.footer_link_3_title }}</a>
+                      {% else %}
+                          <a href="{{ settings.footer_link_3_page |url }}" class="link-secondary">{{ settings.footer_link_3_title }}</a>
+                      {% endif %}
+                  </li>
+                  {% endif %}
+                  {% if settings.footer_link_4_enabled %}
+                  <li class="list-inline-item">
+                      {% if 'http://' in settings.footer_link_4_page or  'https://' in settings.footer_link_4_page %}
+                          <a href="{{ settings.footer_link_4_page }}" class="link-secondary">{{ settings.footer_link_4_title }}</a>
+                      {% else %}
+                          <a href="{{ settings.footer_link_4_page |url }}" class="link-secondary">{{ settings.footer_link_4_title }}</a>
+                      {% endif %}
+                  </li>
+                  {% endif %}
+                  {% if settings.footer_link_5_enabled %}
+                  <li class="list-inline-item">
+                      {% if 'http://' in settings.footer_link_5_page or  'https://' in settings.footer_link_5_page %}
+                          <a href="{{ settings.footer_link_5_page }}" class="link-secondary">{{ settings.footer_link_5_title }}</a>
+                      {% else %}
+                          <a href="{{ settings.footer_link_5_page |url }}" class="link-secondary">{{ settings.footer_link_5_title }}</a>
+                      {% endif %}
+                  </li>
+                  {% endif %}
+                </ul>
+              </div>
+              <div class="col-12 col-lg-auto mt-3 mt-lg-0">
+                <ul class="list-inline list-inline-dots mb-0">
+                  <li class="list-inline-item">
+                    &copy; {{ now|format_date(pattern='yyyy') }} {{ settings.footer_signature | default(company.signature) }}
+                    {% if company.bank_info_pagebottom == 1 %}
+                        <br/>
+                        <b>{{'Payment Information'|trans}}</b> - {{'Bank Name'|trans}}: {{ company.bank_name }} | {{'BIC / SWIFT Code'|trans}}: {{ company.bic }} | {{'Account Number'|trans}}: {{ company.account_number }}
+                    {% endif %}
+                  </li>
+                  {% if guest.extension_is_on({"mod":'branding'}) %}
+                  <li class="list-inline-item">
+                    <span>{{ 'Powered by the'|trans }}&nbsp;</span>
+                    <a class="link-offset-2 link-offset-3-hover link-underline link-underline-opacity-0 link-underline-opacity-75-hover"
+                     href="https://fossbilling.org" title="Billing Software"
+                     target="_blank">{{ 'FOSSBilling Community'|trans }}</a>
+                  </li>
+                  {% endif %}
+                </ul>
+              </div>
+            </div>
+          </div>
+        </footer>
+        {% endif %}
+        <div class="toast-container position-fixed bottom-0 end-0 p-3" style="z-index: 1070;"></div>
+        {% if settings.footer_to_top_enabled and not client %}
+            <a href="#top" class="position-fixed btn btn-primary bottom-0 end-0 m-3 d-print-none">
+                <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="icon"><path stroke="none" d="M0 0h24v24H0z" fill="none"/><path d="M12 5l0 14" /><path d="M18 11l-6 -6" /><path d="M6 11l6 -6" /></svg> {{ 'Top'|trans }}</a>
+        {% endif %}
+        <div class="wait" style="display:none" onclick="$(this).hide();">
+            <div class="spinner-border"
+                 style="width: 4rem; height: 4rem; top: 50%; left: 50%; position: fixed; z-index: 999"></div>
+        </div>
+        <noscript>{{ "NOTE: Many features on FOSSBilling require Javascript and cookies. You can enable both in your browser's preference settings."|trans }}</noscript>
+
+        {% endblock %}
+
+        {% if settings.inject_javascript %}
+            {{ settings.inject_javascript | raw }}
+        {% endif %}
+        {{ include('partial_pending_messages.html.twig', ignore_missing: true) }}
+        {% if guest.extension_is_on({ "mod": "cookieconsent" }) %}
+            {{ include('mod_cookieconsent_index.html.twig', ignore_missing: true) }}
+        {% endif %}
+    </div>
+</div>
+<script>
+document.addEventListener('click', function(e) {
+    if (!e.target.closest('.profile-menu-wrap')) {
+        var pm = document.getElementById('profileMenuWrap');
+        if (pm) pm.classList.remove('open');
+    }
+    if (!e.target.closest('.notif-menu-wrap')) {
+        var nm = document.getElementById('notifMenuWrap');
+        if (nm) nm.classList.remove('open');
+    }
+    if (!e.target.closest('.newtheme-search')) {
+        var sr = document.getElementById('searchResults');
+        if (sr) sr.style.display = 'none';
+    }
+});
+
+document.addEventListener('DOMContentLoaded', function() {
+    var searchInput = document.getElementById('topSearchInput');
+    var searchResults = document.getElementById('searchResults');
+    var searchWrap = document.getElementById('topSearchWrap');
+    var searchTimeout;
+    
+    if (searchInput) {
+        searchInput.addEventListener('input', function() {
+            clearTimeout(searchTimeout);
+            var query = this.value.trim();
+            if (query.length < 2) {
+                searchResults.style.display = 'none';
+                return;
+            }
+            searchTimeout = setTimeout(function() {
+                performSearch(query);
+            }, 300);
+        });
+        
+        searchInput.addEventListener('focus', function() {
+            if (this.value.trim().length >= 2) {
+                performSearch(this.value.trim());
+            }
+        });
+    }
+    
+    function escapeHtml(text) {
+        if (!text) return '';
+        return String(text)
+            .replace(/&/g, '&amp;')
+            .replace(/</g, '&lt;')
+            .replace(/>/g, '&gt;')
+            .replace(/"/g, '&quot;')
+            .replace(/'/g, '&#039;');
+    }
+    
+    function performSearch(query) {
+        searchResults.innerHTML = '<div style="padding:20px;text-align:center;color:var(--nt-ink-4);">Searching...</div>';
+        searchResults.style.display = 'block';
+        
+        var results = { services: [], products: [], pages: [] };
+        var completed = 0;
+        
+        // Search services
+        FOSSBilling.api.client.get('order/get_list', { per_page: 10, hide_addons: 1 }, function(orders) {
+            if (orders && orders.list) {
+                orders.list.forEach(function(order) {
+                    if (order.title.toLowerCase().includes(query.toLowerCase()) || (order.id + '').includes(query)) {
+                        results.services.push(order);
+                    }
+                });
+            }
+            completed++;
+            if (completed === 3) showResults(results);
+        }, function() { completed++; if (completed === 3) showResults(results); });
+        
+        // Search products
+        FOSSBilling.api.guest.get('product/get_list', { per_page: 20 }, function(products) {
+            if (products && products.list) {
+                products.list.forEach(function(p) {
+                    if (p.title.toLowerCase().includes(query.toLowerCase())) {
+                        results.products.push(p);
+                    }
+                });
+            }
+            completed++;
+            if (completed === 3) showResults(results);
+        }, function() { completed++; if (completed === 3) showResults(results); });
+        
+        // Search pages (static pages)
+        var pages = [
+            { title: 'Dashboard', url: '/', name: 'Dashboard' },
+            { title: 'Hosting', url: '/order/service?category=hosting-product', name: 'Hosting Services' },
+            { title: 'Domain', url: '/order/service?category=domain-product', name: 'Domain Services' },
+            { title: 'VPS', url: '/order/service?category=vps-product', name: 'VPS Services' },
+            { title: 'Email', url: '/order/service?category=email-product', name: 'Email Services' },
+            { title: 'All Services', url: '/order/service', name: 'All Services' },
+            { title: 'Support', url: '/support', name: 'Support' },
+            { title: 'Invoices', url: '/invoice', name: 'Invoices' },
+            { title: 'Profile', url: '/client/profile', name: 'Profile' },
+            { title: 'Wallet', url: '/client/balance', name: 'Wallet' }
+        ];
+        pages.forEach(function(page) {
+            if (page.title.toLowerCase().includes(query.toLowerCase()) || page.name.toLowerCase().includes(query.toLowerCase())) {
+                results.pages.push(page);
+            }
+        });
+        completed++;
+        if (completed === 3) showResults(results);
+    }
+    
+    function showResults(results) {
+        var html = '';
+        
+        if (results.services.length === 0 && results.products.length === 0 && results.pages.length === 0) {
+            searchResults.innerHTML = '<div style="padding:20px;text-align:center;color:var(--nt-ink-4);">No results found</div>';
+            return;
+        }
+        
+        if (results.services.length > 0) {
+            html += '<div class="search-section"><div class="search-section-title">Your Services</div>';
+            results.services.forEach(function(s) {
+                html += '<a href="/order/service/manage/' + escapeHtml(s.id) + '" class="search-item">' +
+                    '<div class="search-item-icon"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M14 3v4a1 1 0 0 0 1 1h4"/><path d="M17 21H7a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h7l5 5v11a2 2 0 0 1-2 2z"/></svg></div>' +
+                    '<div class="search-item-content"><div class="search-item-title">' + escapeHtml(s.title) + '</div><div class="search-item-meta">#' + escapeHtml(s.id) + ' &middot; ' + escapeHtml(s.status) + '</div></div>' +
+                    '<span class="search-item-btn">Manage</span></a>';
+            });
+            html += '</div>';
+        }
+        
+        if (results.products.length > 0) {
+            html += '<div class="search-section"><div class="search-section-title">Products</div>';
+            results.products.forEach(function(p) {
+                var priceText = p.price_starting_from ? 'From $' + escapeHtml(p.price_starting_from) : 'Order';
+                html += '<a href="/order/' + escapeHtml(p.slug) + '" class="search-item">' +
+                    '<div class="search-item-icon"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="9" cy="21" r="1"/><circle cx="20" cy="21" r="1"/><path d="M1 1h4l2.68 13.39a2 2 0 0 0 2 1.61h9.72a2 2 0 0 0 2-1.61L23 6H6"/></svg></div>' +
+                    '<div class="search-item-content"><div class="search-item-title">' + escapeHtml(p.title) + '</div><div class="search-item-meta">' + escapeHtml(priceText) + '</div></div>' +
+                    '<span class="search-item-btn">Order</span></a>';
+            });
+            html += '</div>';
+        }
+        
+        if (results.pages.length > 0) {
+            html += '<div class="search-section"><div class="search-section-title">Pages</div>';
+            results.pages.forEach(function(page) {
+                html += '<a href="' + escapeHtml(page.url) + '" class="search-item">' +
+                    '<div class="search-item-icon"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke="stroke-width="2"><path d="M3 9l9-7 9 7v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/><path d="M9 22V12h6v10"/></svg></div>' +
+                    '<div class="search-item-content"><div class="search-item-title">' + escapeHtml(page.title) + '</div></div></a>';
+            });
+            html += '</div>';
+        }
+        
+        searchResults.innerHTML = html;
+    }
+});
+</script>
+<script src="{{ 'js/tide.js' | asset_url }}"></script>
+<script>
+document.addEventListener('click', function(e) {
+    var notifWrap = document.getElementById('notifMenuWrap');
+    var profileWrap = document.getElementById('profileDropdownWrap');
+    var searchWrap = document.getElementById('topSearchWrap');
+    
+    if (notifWrap && !notifWrap.contains(e.target)) {
+        notifWrap.classList.remove('open');
+    }
+    if (profileWrap && !profileWrap.contains(e.target)) {
+        var dropdown = profileWrap.querySelector('.dropdown-menu');
+        if (dropdown) dropdown.style.display = 'none';
+    }
+    if (searchWrap && !searchWrap.contains(e.target)) {
+        document.getElementById('searchResults').style.display = 'none';
+    }
+});
+
+// Toggle profile dropdown manually (since bootstrap JS not loaded)
+var profileLink = document.querySelector('.nav-item.dropdown > a.nav-link');
+var profileDropdown = document.querySelector('.nav-item.dropdown .dropdown-menu');
+if (profileLink && profileDropdown) {
+    profileLink.addEventListener('click', function(e) {
+        e.preventDefault();
+        e.stopPropagation();
+        if (profileDropdown.style.display === 'none') {
+            profileDropdown.style.display = 'block';
+        } else {
+            profileDropdown.style.display = 'none';
+        }
+    });
+    document.addEventListener('click', function(e) {
+        if (!profileDropdown.contains(e.target)) {
+            profileDropdown.style.display = 'none';
+        }
+    });
+}
+
+// Toggle notification dropdown
+var notifBtn = document.getElementById('notifTriggerBtn');
+if (notifBtn) {
+    notifBtn.addEventListener('click', function(e) {
+        var menu = document.querySelector('#notifMenuWrap .newtheme-notif-menu');
+        if (menu) {
+            if (menu.style.display === 'block') {
+                menu.style.display = 'none';
+            } else {
+                menu.style.display = 'block';
+            }
+        }
+    });
+}
+
+// Toggle profile dropdown  
+var profileBtn = document.getElementById('profileTriggerBtn');
+if (profileBtn) {
+    profileBtn.addEventListener('click', function(e) {
+        var menu = document.querySelector('#profileMenuWrap .profile-menu');
+        if (menu) {
+            if (menu.style.display === 'block') {
+                menu.style.display = 'none';
+            } else {
+                menu.style.display = 'block';
+            }
+        }
+    });
+}
+
+// Check if any notification is unread and show/hide dot
+function checkUnread() {
+    var clicked = JSON.parse(localStorage.getItem('notif_clicked') || '[]');
+    var allItems = document.querySelectorAll('.notif-item');
+    var dot = document.getElementById('notifDot');
+    var allRead = true;
+    allItems.forEach(function(item) {
+        var id = item.dataset.id;
+        if (id && !clickped.includes(id)) {
+            allRead = false;
+        }
+    });
+    if (dot) {
+        dot.style.display = allRead ? 'none' : 'block';
+    }
+}
+
+// Mark all as read
+function markAllRead() {
+    var allItems = document.querySelectorAll('.notif-item');
+    var clicked = JSON.parse(localStorage.getItem('notif_clicked') || '[]');
+    allItems.forEach(function(item) {
+        var id = item.dataset.id;
+        if (id && !clicked.includes(id)) {
+            clicked.push(id);
+            item.style.background = '#f5f5f5';
+            var title = item.querySelector('.notif-title');
+            if (title) title.style.color = '#888';
+            var timeEl = item.querySelector('.notif-time');
+            if (timeEl) timeEl.style.color = '#999';
+        }
+    });
+    localStorage.setItem('notif_clicked', JSON.stringify(clicked));
+    var dot = document.getElementById('notifDot');
+    if (dot) dot.style.display = 'none';
+}
+
+// Mark item as read on click
+document.querySelectorAll('.notif-item').forEach(function(item) {
+    item.addEventListener('click', function(e) {
+        var id = this.dataset.id || '';
+        if (id) {
+            var clicked = JSON.parse(localStorage.getItem('notif_clicked') || '[]');
+            if (!clicked.includes(id)) {
+                clicked.push(id);
+                localStorage.setItem('notif_clicked', JSON.stringify(clicked));
+                this.style.background = '#f5f5f5';
+                var title = this.querySelector('.notif-title');
+                if (title) title.style.color = '#888';
+                var timeEl = this.querySelector('.notif-time');
+                if (timeEl) timeEl.style.color = '#999';
+                checkUnread();
+            }
+        }
+    });
+});
+
+// Apply read style to previously clicked items on load
+(function() {
+    var clicked = JSON.parse(localStorage.getItem('notif_clicked') || '[]');
+    var allRead = true;
+    document.querySelectorAll('.notif-item').forEach(function(item) {
+        var id = item.dataset.id;
+        if (clicked.includes(id)) {
+            item.style.background = '#f5f5f5';
+            var title = item.querySelector('.notif-title');
+            if (title) title.style.color = '#888';
+            var timeEl = item.querySelector('.notif-time');
+            if (timeEl) timeEl.style.color = '#999';
+        } else if (id) {
+            allRead = false;
+        }
+    });
+    var dot = document.getElementById('notifDot');
+    if (dot) dot.style.display = allRead ? 'none' : 'block';
+})();
+</script>
+
+</body>
+</html>
